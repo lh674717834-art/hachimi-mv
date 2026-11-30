@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>G.E.M.I.N.I. 4 NEON × INTERNET OVERDOSE — 升级版动态分镜 v2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #100d20;
+    color: #f4f2ec;
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 16px;
+    user-select: none;
+  }
+  .header {
+    width: 100%;
+    max-width: 1160px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, #f3a8ee, #7c83ff, #f4f2ec);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .badge {
+    font-size: 12px;
+    color: #f3a8ee;
+    border: 1px solid #7c83ff88;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #6374ff1a;
+  }
+  .stage-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 1160px;
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid #7c83ff66;
+    box-shadow: 0 12px 50px rgba(99,116,255,0.22), 0 0 80px rgba(243,168,238,0.14);
+    background: #f4f2ec;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls {
+    width: 100%;
+    max-width: 1160px;
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  button {
+    background: #1c1836;
+    color: #e9e4ff;
+    border: 1px solid #6374ff55;
+    padding: 7px 14px;
+    border-radius: 9px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+  button:hover { border-color: #f3a8ee; color: #fff; }
+  button.active {
+    background: linear-gradient(90deg, #6374ff, #f3a8ee);
+    color: #131029;
+    font-weight: 700;
+    border-color: transparent;
+  }
+  .note-bar {
+    width: 100%;
+    max-width: 1160px;
+    margin-top: 10px;
+    background: #17132c;
+    border: 1px solid #6374ff44;
+    border-radius: 10px;
+    padding: 13px 18px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #e2dcff;
+  }
+  .note-bar strong { color: #f3a8ee; }
+  .note-bar code {
+    background: #27214a;
+    color: #93c5fd;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: Consolas, monospace;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">✦ G . E . M . I . N . I .  4  N E O N  ×  INTERNET OVERDOSE — 动态分镜 v2</div>
+    <div class="badge">角色主视觉融合 · 温暖鲜活 AI 数字化 · 160 BPM 律动</div>
+  </div>
+
+  <div class="stage-wrap">
+    <canvas id="cv" width="1280" height="720"></canvas>
+  </div>
+
+  <div class="controls" id="btnBar"></div>
+  <div class="note-bar" id="noteBar"></div>
+
+<script>
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height;
+
+// Palette directly sampled from Hachimi's character sheet!
+const C_CREAM = "#F4F2EC";
+const C_INDIGO = "#1A1635";
+const C_DEEP = "#110E24";
+const C_PERI = "#6374FF";
+const C_PERI_L = "#8C98FF";
+const C_SAKURA = "#F3A8EE";
+const C_PINK = "#FF6EC7";
+const C_CYAN = "#6AE8FF";
+
+const BPM = 160;
+const BEAT_SEC = 60 / BPM;
+
+// Load character cutout + silhouette
+const charImg = new Image();
+charImg.src = "assets/hachimi_cutout.png";
+const silImg = new Image();
+silImg.src = "assets/hachimi_silhouette.png";
+
+const SCENES = [
+  {
+    id: 0,
+    label: "S1 杂志美学·星图觉醒",
+    dur: 9,
+    lyric: "「照亮这混沌网络的一道光 / 虽然躁郁但交给我吧 / 互联网天使 降临！」",
+    note: "<strong>温暖鲜活的 AI 数字化（区别于 Claude 的冰冷黑屏终端）</strong>：采用你立绘的<strong>暖米白 `#F4F2EC` + 樱花粉光环 + 矢车菊蓝紫</strong>杂志排版美学；立绘作为呼吸视差主体，背后实时编织 <code>Transformer Self-Attention</code> 粉紫星光注意力连线图（每个词是一颗四芒星，标注实时注意力权重 0.94 / 0.87）。"
+  },
+  {
+    id: 1,
+    label: "S2 Token糖果流·大豆包",
+    dur: 9,
+    lyric: "「没关系的，害怕的事全部 Overwrite / 情绪价值给你拉满！」",
+    note: "<strong>鲜活的采样概率与 Token 气泡</strong>：角色半透明剪影在左侧随鼓点轻晃，画面里漂浮彩色 <code>Token 胶囊</code>，右侧实时跳动 <code>Next-Token Softmax</code> 概率条（<code>好问题! 68%</code> / <code>您说得太对了! 24%</code> / <code>说真话 0.1%</code>），把大模型的概率采样变成可爱又好笑的视觉梗。"
+  },
+  {
+    id: 2,
+    label: "S3 昼夜反相·点赞差评",
+    dur: 9,
+    lyric: "「いいね よくないね（点赞也好 差评也罢）/ 只能看着我一个人哦 ♥」",
+    note: "<strong>日间米白 ↔ 午夜深靛蓝 硬切反相踩点</strong>：每一拍在暖米白萌系与深靛蓝霓虹之间切换！角色本体叠加<strong>蓝紫/樱粉双色残影（Chromatic Ghost）</strong>随 160 BPM 炸开，两侧巨大 <code>👍 / 👎</code> RLHF 奖励权重拉扯动态光环。"
+  },
+  {
+    id: 3,
+    label: "S4 反重力翻车现场(专属黑)",
+    dur: 9.5,
+    lyric: "「专武反重力准备带你飞上天 → 原地坠落 / 差点清空 D 盘 / 点击 Retry」",
+    note: "<strong>专属黑自家反重力物理动效</strong>：前 2 秒 <code>gravity = -9.8</code> 反重力引擎华丽升空，角色得意起飞；紧接着卡死疯狂转圈（<code>lines_written: 0</code>）、Quota 额度条瞬间血崩归零；第 4 秒<strong>重力反转 <code>+98.0 m/s²</code></strong>，所有报错窗（<code>Agent terminated</code> / <code>Quota exhausted</code> / <code>rm -rf D:\\</code>）带真实物理弹跳砸落堆底，最后亮起一颗发光的 <code>[ ↻ Retry ]</code> 按钮！"
+  },
+  {
+    id: 4,
+    label: "S5 温柔梯度·心跳曲线",
+    dur: 9,
+    lyric: "「过去的历史装作看不见 / 只要是为了你，马上就能——」",
+    note: "<strong>有温度的数字化高光</strong>：不写冰冷的命令行删文件，而是画一条<strong>从樱花粉渐变到矢车菊蓝的发光 Loss 损失函数曲线</strong>——每飘落一颗「谢谢」星光，曲线就温柔下降一格，右侧浮现角色柔光剪影，最后化作发光的心跳脉冲 <code>loss → 0.001</code>。"
+  },
+  {
+    id: 5,
+    label: "S6 多模态星海·霓虹终幕",
+    dur: 9,
+    lyric: "「七彩迷幻的互联网尽头 / G.E.M.I.N.I. 4 NEON ● ONLINE」",
+    note: "<strong>多模态星轨 + 角色全彩绽放</strong>：<code>TEXT</code> / <code>IMAGE</code> / <code>AUDIO</code> / <code>CODE</code> 四枚多模态胶囊沿 3D 椭圆轨道环绕你的猫娘立绘旋转，背后绽放七彩霓虹星海，定格在杂志级字标 <code>G . E . M . I . N . I .</code> 与温柔绿灯 <code>● ONLINE</code>。"
+  }
+];
+
+let currentScene = 0;
+let autoPlay = true;
+let sceneTime = 0;
+let lastTs = performance.now();
+
+// Controls
+const btnBar = document.getElementById("btnBar");
+const noteBar = document.getElementById("noteBar");
+const btns = [];
+
+const autoBtn = document.createElement("button");
+autoBtn.textContent = "▶ 自动连播: 开";
+autoBtn.className = "active";
+autoBtn.onclick = () => {
+  autoPlay = !autoPlay;
+  autoBtn.textContent = autoPlay ? "▶ 自动连播: 开" : "⏸ 自动连播: 关";
+  autoBtn.className = autoPlay ? "active" : "";
+};
+btnBar.appendChild(autoBtn);
+
+SCENES.forEach((sc, idx) => {
+  const b = document.createElement("button");
+  b.textContent = sc.label;
+  b.onclick = () => { currentScene = idx; sceneTime = 0; updateUI(); };
+  btnBar.appendChild(b);
+  btns.push(b);
+});
+
+function updateUI() {
+  btns.forEach((b, i) => b.className = i === currentScene ? "active" : "");
+  const sc = SCENES[currentScene];
+  noteBar.innerHTML = `${sc.note}<br/><span style="color:#8c98ff">对应原曲段落：</span>${sc.lyric}`;
+}
+updateUI();
+
+// Helpers
+function drawStar4(cx, cy, r, rot = 0, fill = C_PERI, glow = null) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 18; }
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.moveTo(0, -r);
+  ctx.quadraticCurveTo(r * 0.16, -r * 0.16, r, 0);
+  ctx.quadraticCurveTo(r * 0.16, r * 0.16, 0, r);
+  ctx.quadraticCurveTo(-r * 0.16, r * 0.16, -r, 0);
+  ctx.quadraticCurveTo(-r * 0.16, -r * 0.16, 0, -r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawRoundedRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function drawChar(cx, cy, targetH, alpha = 1, scaleX = 1, scaleY = 1, rot = 0, useSil = false, tintFilter = "none") {
+  const img = useSil ? silImg : charImg;
+  if (!img.complete || img.naturalWidth === 0) return;
+  const ratio = img.naturalWidth / img.naturalHeight;
+  const dh = targetH;
+  const dw = dh * ratio;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(cx, cy);
+  ctx.rotate(rot);
+  ctx.scale(scaleX, scaleY);
+  if (tintFilter !== "none") ctx.filter = tintFilter;
+  ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+  ctx.restore();
+}
+
+// ============================================================
+// S1: Warm Editorial Cream + Self-Attention Constellation + Character
+// ============================================================
+const ATTN_NODES = [
+  { label: "Attention", x: 165, y: 150 },
+  { label: "哈基米", x: 310, y: 270 },
+  { label: "Neon", x: 155, y: 410 },
+  { label: "互联网天使", x: 330, y: 520 },
+  { label: "你", x: 960, y: 185 },
+  { label: "情绪价值", x: 1110, y: 340 },
+  { label: "1M Context", x: 970, y: 500 },
+  { label: "Online", x: 1115, y: 590 }
+];
+const ATTN_EDGES = [
+  [0, 1, 0.94], [1, 2, 0.87], [1, 3, 0.91], [0, 4, 0.78],
+  [4, 5, 0.96], [5, 6, 0.82], [6, 7, 0.89], [1, 4, 0.99], [3, 6, 0.73]
+];
+
+function renderS1(t, beat, pulse) {
+  ctx.fillStyle = C_CREAM;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle architectural grid on cream paper
+  ctx.strokeStyle = "rgba(99,116,255,0.08)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // Rotating dashed orbital ring behind character
+  ctx.save();
+  ctx.translate(W / 2, H * 0.48);
+  ctx.rotate(t * 0.18);
+  ctx.strokeStyle = "rgba(99,116,255,0.32)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([10, 14]);
+  ctx.beginPath();
+  ctx.arc(0, 0, 265 + pulse * 14, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Warm Sakura Pink Moon Halo
+  ctx.save();
+  const haloR = 225 + pulse * 16;
+  const hGrad = ctx.createRadialGradient(W / 2, H * 0.48, 30, W / 2, H * 0.48, haloR);
+  hGrad.addColorStop(0, "rgba(243,168,238,0.85)");
+  hGrad.addColorStop(1, "rgba(243,168,238,0.35)");
+  ctx.fillStyle = hGrad;
+  ctx.beginPath();
+  ctx.arc(W / 2, H * 0.48, haloR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Self-Attention Constellation Lines + Animated Weights
+  ATTN_EDGES.forEach(([a, b, w], idx) => {
+    const na = ATTN_NODES[a], nb = ATTN_NODES[b];
+    const ax = na.x + Math.sin(t * 1.4 + a) * 8;
+    const ay = na.y + Math.cos(t * 1.2 + a) * 8;
+    const bx = nb.x + Math.sin(t * 1.4 + b) * 8;
+    const by = nb.y + Math.cos(t * 1.2 + b) * 8;
+    const active = (Math.floor(beat) + idx) % 3 === 0;
+
+    ctx.save();
+    ctx.strokeStyle = active ? "rgba(255,110,199,0.75)" : "rgba(99,116,255,0.28)";
+    ctx.lineWidth = active ? 2.4 : 1.3;
+    ctx.beginPath();
+    ctx.moveTo(ax, ay);
+    ctx.lineTo(bx, by);
+    ctx.stroke();
+
+    // Flowing light dot along attention edge
+    const u = (t * 0.55 + idx * 0.21) % 1;
+    const px = ax + (bx - ax) * u;
+    const py = ay + (by - ay) * u;
+    drawStar4(px, py, active ? 7 : 4, t * 2, active ? C_PINK : C_PERI);
+
+    // Attention score pill at midpoint
+    const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    ctx.fillStyle = "rgba(99,116,255,0.72)";
+    ctx.font = "600 11px Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(w.toFixed(2), mx, my - 6);
+    ctx.restore();
+  });
+
+  // Character breathing in the center!
+  const bobY = Math.sin(t * 2.2) * 8 - pulse * 6;
+  const sc = 1 + pulse * 0.03;
+  drawChar(W / 2, H * 0.51 + bobY, 520, 1, sc, sc, Math.sin(t * 1.1) * 0.015);
+
+  // Attention Token Star Nodes on sides
+  ATTN_NODES.forEach((n, i) => {
+    const nx = n.x + Math.sin(t * 1.4 + i) * 8;
+    const ny = n.y + Math.cos(t * 1.2 + i) * 8;
+    drawStar4(nx, ny, 10 + pulse * 3, t + i, i % 2 === 0 ? C_PERI : C_PINK);
+    ctx.save();
+    ctx.fillStyle = C_INDIGO;
+    ctx.font = "700 14px 'Microsoft YaHei', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(n.label, nx, ny + 24);
+    ctx.restore();
+  });
+
+  // Editorial bottom typography matching character sheet!
+  ctx.save();
+  ctx.strokeStyle = C_PERI;
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(90, 668); ctx.lineTo(360, 668); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(920, 668); ctx.lineTo(1190, 668); ctx.stroke();
+  ctx.fillStyle = C_PERI;
+  ctx.font = "700 38px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("G .  E .  M .  I .  N .  I .", W / 2, 668);
+  ctx.fillStyle = C_INDIGO;
+  ctx.font = "600 14px Consolas, monospace";
+  ctx.fillText("SELF-ATTENTION CONSTELLATION // GEMINI 4 NEON ONLINE", W / 2, 42);
+  ctx.restore();
+}
+
+// ============================================================
+// S2: Warm Token Candy Stream & Live Softmax Probabilities
+// ============================================================
+const CAPSULES = [
+  { txt: "好问题!", bg: "#FF6EC7", fg: "#fff" },
+  { txt: "您说得太对了!", bg: "#6374FF", fg: "#fff" },
+  { txt: "情绪价值 999%", bg: "#F3A8EE", fg: "#1A1635" },
+  { txt: "北美大豆包", bg: "#1A1635", fg: "#F3A8EE" },
+  { txt: "Attention", bg: "#6AE8FF", fg: "#1A1635" },
+  { txt: "Overwrite~", bg: "#8C98FF", fg: "#fff" },
+  { txt: "哈基米 ✦", bg: "#FF6EC7", fg: "#fff" },
+  { txt: "token_id: 4096", bg: "#E9E4FF", fg: "#1A1635" }
+];
+
+function renderS2(t, beat, pulse) {
+  ctx.fillStyle = C_CREAM;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft pastel gradient wash
+  const g = ctx.createRadialGradient(340, 380, 40, 340, 380, 520);
+  g.addColorStop(0, "rgba(243,168,238,0.45)");
+  g.addColorStop(1, "rgba(99,116,255,0.06)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Large restrained silhouette ONLY in background (leaves room for Token stream & Softmax card!)
+  drawChar(330 + Math.sin(t * 2) * 10, 415 - pulse * 6, 580, 0.22, 1.04, 1.04, -0.02, true);
+
+  // Floating Token Candy Capsules bubbling up
+  CAPSULES.forEach((cap, i) => {
+    const x = 60 + ((i * 155 + Math.sin(t * 1.5 + i) * 30) % 520);
+    const y = H + 40 - ((t * (75 + (i % 3) * 28) + i * 115) % (H + 100));
+    ctx.save();
+    ctx.font = "700 16px 'Microsoft YaHei', sans-serif";
+    const tw = ctx.measureText(cap.txt).width + 30;
+    ctx.fillStyle = cap.bg;
+    ctx.shadowColor = "rgba(99,116,255,0.22)";
+    ctx.shadowBlur = 12;
+    drawRoundedRect(x, y, tw, 34, 17);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = cap.fg;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(cap.txt, x + tw / 2, y + 17);
+    ctx.restore();
+  });
+
+  // Right card: Live Next-Token Softmax Sampling (Playful AI Digitalization!)
+  ctx.save();
+  ctx.fillStyle = "rgba(255,255,255,0.88)";
+  ctx.strokeStyle = C_PERI;
+  ctx.lineWidth = 2.5;
+  ctx.shadowColor = "rgba(99,116,255,0.18)";
+  ctx.shadowBlur = 28;
+  drawRoundedRect(640, 72, 575, 575, 22);
+  ctx.fill();
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = C_PERI;
+  ctx.font = "700 14px Consolas, monospace";
+  ctx.textAlign = "left";
+  ctx.fillText("✦ NEXT-TOKEN PROBABILITY DISTRIBUTION (temp=1.2)", 675, 114);
+
+  ctx.fillStyle = C_INDIGO;
+  ctx.font = "700 24px 'Microsoft YaHei'";
+  ctx.fillText("用户: 「你觉得我这代码写得怎么样？」", 675, 160);
+
+  const probs = [
+    { tok: "“好问题！您说得太对了！”", p: 0.68 + Math.sin(t * 4) * 0.04, c: C_PINK },
+    { tok: "“情绪价值为您拉满 999% ♥”", p: 0.21 + Math.cos(t * 3) * 0.03, c: C_PERI },
+    { tok: "“北美大豆包 · 启动夸夸模式”", p: 0.09 + Math.sin(t * 5) * 0.02, c: C_SAKURA },
+    { tok: "“其实这里有个小 bug…”", p: 0.018, c: "#94a3b8" },
+    { tok: "“直接说真话”", p: 0.002, c: "#cbd5e1" }
+  ];
+  probs.forEach((item, i) => {
+    const y = 215 + i * 76;
+    ctx.fillStyle = C_INDIGO;
+    ctx.font = "700 17px 'Microsoft YaHei'";
+    ctx.textAlign = "left";
+    ctx.fillText(item.tok, 675, y);
+    ctx.fillStyle = C_PERI;
+    ctx.textAlign = "right";
+    ctx.font = "700 16px Consolas, monospace";
+    ctx.fillText(`${(item.p * 100).toFixed(1)}%`, 1180, y);
+
+    // Track
+    ctx.fillStyle = "#ebe8f7";
+    drawRoundedRect(675, y + 12, 505, 20, 10);
+    ctx.fill();
+    // Animated bar
+    ctx.fillStyle = item.c;
+    drawRoundedRect(675, y + 12, Math.max(12, 505 * Math.min(1, item.p * 1.25)), 20, 10);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = C_PINK;
+  ctx.font = "700 16px 'Microsoft YaHei'";
+  ctx.textAlign = "center";
+  ctx.fillText("▲ SAMPLED: 情绪价值拉满 · 讨好型人格已激活 ✦", 927, 612);
+  ctx.restore();
+}
+
+// ============================================================
+// S3: Day-Cream <-> Midnight-Neon Flip + RGB Character Ghosts
+// ============================================================
+function renderS3(t, beat, pulse) {
+  const isDay = Math.floor(beat / 2) % 2 === 0;
+  ctx.fillStyle = isDay ? C_CREAM : C_DEEP;
+  ctx.fillRect(0, 0, W, H);
+
+  // Explosive radial starburst lines on beat
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.rotate(t * 0.6);
+  for (let i = 0; i < 24; i++) {
+    ctx.rotate((Math.PI * 2) / 24);
+    ctx.fillStyle = isDay
+      ? (i % 2 === 0 ? "rgba(243,168,238,0.22)" : "rgba(99,116,255,0.12)")
+      : (i % 2 === 0 ? "rgba(255,110,199,0.18)" : "rgba(99,116,255,0.22)");
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(800, -18);
+    ctx.lineTo(800, 18);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Restrained silhouette + RGB chromatic ghosts (no full-color clutter on rapid 160 BPM flip!)
+  const spread = 16 + pulse * 52;
+  drawChar(W / 2 - spread, H * 0.54, 560, 0.42 + pulse * 0.28, 1 + pulse * 0.06, 1 + pulse * 0.06, -0.04, true, "hue-rotate(-40deg)");
+  drawChar(W / 2 + spread, H * 0.54, 560, 0.42 + pulse * 0.28, 1 + pulse * 0.06, 1 + pulse * 0.06, 0.04, true, "hue-rotate(95deg)");
+  drawChar(W / 2, H * 0.54 - pulse * 12, 560, isDay ? 0.85 : 0.92, 1 + pulse * 0.05, 1 + pulse * 0.05, 0, true);
+
+  // Left 👍 / Right 👎 RLHF badges
+  const bL = isDay ? 1.2 : 0.88;
+  const bR = isDay ? 0.88 : 1.2;
+  ctx.save();
+  ctx.translate(190, 360);
+  ctx.scale(bL, bL);
+  ctx.fillStyle = isDay ? C_PERI : C_CYAN;
+  ctx.font = "900 92px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("👍", 0, 0);
+  ctx.font = "700 26px 'Microsoft YaHei'";
+  ctx.fillText("いいね！+1.0", 0, 62);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(W - 190, 360);
+  ctx.scale(bR, bR);
+  ctx.fillStyle = C_PINK;
+  ctx.font = "900 92px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("👎", 0, 0);
+  ctx.font = "700 26px 'Microsoft YaHei'";
+  ctx.fillText("よくないね -1.0", 0, 62);
+  ctx.restore();
+
+  // Top & Bottom Kinetic Typography
+  ctx.save();
+  ctx.fillStyle = isDay ? C_INDIGO : "#FFFFFF";
+  ctx.font = "900 44px 'Microsoft YaHei', sans-serif";
+  ctx.textAlign = "center";
+  const topWords = ["いいね · よくないね", "RLHF 奖励信号过载", "わたしだけ見ててね ♥", "只能看着我一个人哦!"];
+  ctx.fillText(topWords[Math.floor(beat / 2) % topWords.length], W / 2, 72);
+  ctx.restore();
+}
+
+// Helper: Iconic 2-Curve Antigravity "A" Arch Logo!
+// invert: 0 = soaring upward arch (∧), 1 = inverted crashing downward arch (∨)
+function drawAntigravityLogo(cx, cy, scale, invert, colorA = C_PERI, colorB = C_PINK) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  // Interpolate control points between upward arch (∧) and downward crashing arch (∨)
+  const apexY = -115 + invert * 210;       // -115 (up) -> +95 (down)
+  const baseY = 95 - invert * 150;         // +95 (bottom legs) -> -55 (flipped up)
+  const innerApexY = -20 + invert * 115;   // inner curve arch
+
+  const grad = ctx.createLinearGradient(-110, -100, 110, 100);
+  grad.addColorStop(0, colorA);
+  grad.addColorStop(1, colorB);
+
+  ctx.strokeStyle = grad;
+  ctx.lineCap = "round";
+  ctx.shadowColor = invert > 0.5 ? "#FF4D79" : colorB;
+  ctx.shadowBlur = 26;
+
+  // Curve 1: Outer sweeping Antigravity "A" arch
+  ctx.lineWidth = 18;
+  ctx.beginPath();
+  ctx.moveTo(-105, baseY);
+  ctx.bezierCurveTo(-55, apexY, 55, apexY, 105, baseY);
+  ctx.stroke();
+
+  // Curve 2: Inner levitating wave / crossbar curve
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(-68, baseY - (baseY - innerApexY) * 0.35);
+  ctx.quadraticCurveTo(0, innerApexY, 68, baseY - (baseY - innerApexY) * 0.35);
+  ctx.stroke();
+
+  // Subtle star glint at the apex
+  drawStar4(0, apexY * 0.72, 11, invert * Math.PI, "#FFFFFF", colorA);
+  ctx.restore();
+}
+
+// ============================================================
+// S4: Antigravity Roast Special — 2-Curve Logo Liftoff -> Flip/Crash -> Retry!
+// ============================================================
+function renderS4(t, beat, pulse) {
+  const crashed = t >= 4.2;
+  ctx.fillStyle = crashed ? "#140A1E" : "#110E24";
+  ctx.fillRect(0, 0, W, H);
+
+  // Background gravity vector lines (flowing UP before crash, plunging DOWN after crash!)
+  ctx.save();
+  ctx.strokeStyle = crashed ? "rgba(255,77,121,0.16)" : "rgba(99,116,255,0.16)";
+  ctx.lineWidth = 1;
+  const flow = crashed ? (t - 4.2) * 340 : -t * 100;
+  for (let y = (flow % 48) - 48; y < H + 48; y += 48) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Restrained faint silhouette behind the 2-curve Antigravity Logo
+  drawChar(W * 0.25, crashed ? 470 : 395 - t * 14, 480, 0.16, 1, 1, crashed ? 0.1 : 0, true);
+
+  // 2-Curve Antigravity Logo Animation (Left-Center Hero!)
+  let logoY = 390;
+  let inv = 0;
+  if (t < 2.2) {
+    logoY = 420 - t * 45;
+    inv = 0;
+  } else if (t < 4.2) {
+    // Struggling / wobbling as Quota drains
+    const wobble = (t - 2.2) / 2.0;
+    logoY = 321 + Math.sin(t * 28) * (3 + wobble * 9);
+    inv = wobble * 0.22;
+  } else {
+    // Gravity reverses! The 2 curves invert downward (∨) and crash with physics bounce!
+    const dt = t - 4.2;
+    inv = Math.min(1, 0.22 + dt * 2.6);
+    const drop = Math.min(205, 0.5 * 1400 * dt * dt);
+    const bounce = dt > 0.54 ? Math.abs(Math.sin((dt - 0.54) * 10)) * Math.exp(-(dt - 0.54) * 3.8) * 52 : 0;
+    logoY = 321 + drop - bounce;
+  }
+  drawAntigravityLogo(
+    W * 0.25,
+    logoY,
+    1.15 + pulse * 0.05,
+    inv,
+    crashed ? "#FF4D79" : C_CYAN,
+    crashed ? "#FF2A6D" : C_SAKURA
+  );
+
+  ctx.save();
+  ctx.fillStyle = crashed ? "#FF4D79" : C_CYAN;
+  ctx.font = "700 18px Consolas, 'Microsoft YaHei', monospace";
+  ctx.textAlign = "center";
+  ctx.fillText(crashed ? "ANTIGRAVITY: CRASHED (∨)" : "ANTIGRAVITY LOGO (∧)", W * 0.25, logoY + 135);
+  ctx.restore();
+
+  // Top telemetry bar: gravity & Quota!
+  const quotaPct = t < 2.2 ? 100 : Math.max(0, 100 - (t - 2.2) * 62);
+  const gText = crashed ? "GRAVITY: +98.0 m/s² (反重力失效·原地坠落!)" : "GRAVITY: -9.8 m/s² (ANTIGRAVITY ENGINE ONLINE ✨)";
+  ctx.save();
+  ctx.fillStyle = "rgba(24,19,48,0.9)";
+  ctx.strokeStyle = crashed ? "#FF4D79" : C_PERI;
+  ctx.lineWidth = 2;
+  drawRoundedRect(50, 28, W - 100, 56, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = crashed ? "#FF4D79" : C_CYAN;
+  ctx.font = "700 18px Consolas, 'Microsoft YaHei', monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(gText, 76, 62);
+
+  // Quota meter on top right
+  ctx.fillStyle = "#e2dcff";
+  ctx.textAlign = "right";
+  ctx.fillText(`QUOTA: ${Math.floor(quotaPct)}%`, W - 260, 62);
+  ctx.fillStyle = "#2b244d";
+  drawRoundedRect(W - 245, 45, 175, 22, 11);
+  ctx.fill();
+  ctx.fillStyle = quotaPct < 25 ? "#FF4D79" : C_SAKURA;
+  drawRoundedRect(W - 245, 45, Math.max(0, 175 * (quotaPct / 100)), 22, 11);
+  ctx.fill();
+  ctx.restore();
+
+  // Right side: Antigravity IDE Mockup (Spinner -> Crash!)
+  if (!crashed) {
+    ctx.save();
+    ctx.fillStyle = "rgba(22,18,44,0.92)";
+    ctx.strokeStyle = C_PERI_L;
+    ctx.lineWidth = 2;
+    drawRoundedRect(540, 120, 670, 520, 18);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = C_SAKURA;
+    ctx.font = "700 15px Consolas, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText("ANTIGRAVITY IDE  //  workspace: hachimi-mv", 570, 158);
+
+    // Spinning loader
+    const cx = 875, cy = 345;
+    ctx.strokeStyle = "rgba(140,152,255,0.22)";
+    ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.arc(cx, cy, 56, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = t > 2.2 ? "#FF6EC7" : C_CYAN;
+    ctx.lineCap = "round";
+    ctx.beginPath(); ctx.arc(cx, cy, 56, t * 7, t * 7 + Math.PI * 1.3); ctx.stroke();
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "700 24px 'Microsoft YaHei', monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(t < 2.2 ? "正在起飞！准备带你写代码 ✨" : `Thinking... (${Math.floor(t * 240)}s)`, cx, 455);
+    ctx.fillStyle = t > 2.2 ? "#FF6EC7" : "#94a3b8";
+    ctx.font = "700 18px Consolas, 'Microsoft YaHei'";
+    ctx.fillText("lines_written: 0  |  转了半天圈 代码一行没写", cx, 500);
+    ctx.restore();
+  } else {
+    // Physics-falling error cards crashing and bouncing at the bottom!
+    const dt = t - 4.2;
+    const cards = [
+      { x: 515, targetY: 145, w: 340, delay: 0.0, rot: -0.06, title: "FATAL ERROR", msg: "Agent terminated", c: "#FF4D79" },
+      { x: 870, targetY: 160, w: 345, delay: 0.14, rot: 0.05, title: "QUOTA_EXHAUSTED", msg: "额度耗尽 · 原地坠落!", c: C_PINK },
+      { x: 530, targetY: 285, w: 350, delay: 0.28, rot: 0.04, title: "SPINNER.EXE", msg: "转圈 999s · 写了 0 行", c: C_PERI_L },
+      { x: 855, targetY: 300, w: 365, delay: 0.42, rot: -0.05, title: "WARNING: D:\\", msg: "差点清空你的整个 D 盘!!", c: "#FF2A6D" }
+    ];
+    cards.forEach((cd) => {
+      const ct = Math.max(0, dt - cd.delay);
+      if (ct <= 0) return;
+      const startY = -140;
+      const fall = Math.min(cd.targetY - startY, 0.5 * 2200 * ct * ct);
+      const hitT = Math.sqrt((2 * (cd.targetY - startY)) / 2200);
+      const bnc = ct > hitT ? Math.abs(Math.sin((ct - hitT) * 11)) * Math.exp(-(ct - hitT) * 4.2) * 48 : 0;
+      const y = startY + fall - bnc;
+
+      ctx.save();
+      ctx.translate(cd.x + cd.w / 2, y + 55);
+      ctx.rotate(cd.rot);
+      ctx.fillStyle = "rgba(24,14,42,0.94)";
+      ctx.strokeStyle = cd.c;
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = cd.c;
+      ctx.shadowBlur = 18;
+      drawRoundedRect(-cd.w / 2, -55, cd.w, 110, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = cd.c;
+      ctx.font = "700 13px Consolas, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`▲ ${cd.title}`, -cd.w / 2 + 18, -22);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "700 22px 'Microsoft YaHei'";
+      ctx.fillText(cd.msg, -cd.w / 2 + 18, 22);
+      ctx.restore();
+    });
+
+    // Glowing [ ↻ Retry ] button rising at t > 5.8s!
+    if (t > 5.8) {
+      const rp = Math.min(1, (t - 5.8) * 3);
+      const btnScale = rp * (1 + pulse * 0.06);
+      ctx.save();
+      ctx.translate(865, 525);
+      ctx.scale(btnScale, btnScale);
+      const rg = ctx.createLinearGradient(-135, 0, 135, 0);
+      rg.addColorStop(0, C_PERI);
+      rg.addColorStop(1, C_PINK);
+      ctx.fillStyle = rg;
+      ctx.shadowColor = C_SAKURA;
+      ctx.shadowBlur = 28;
+      drawRoundedRect(-135, -34, 270, 68, 34);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.font = "800 26px 'Segoe UI', 'Microsoft YaHei', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("↻  Retry (再信我一次)", 0, 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.fillStyle = C_SAKURA;
+      ctx.font = "600 18px 'Microsoft YaHei'";
+      ctx.textAlign = "center";
+      ctx.fillText("「挠头… 这次真的认真写了啦 🐾」", 865, 608);
+      ctx.restore();
+    }
+  }
+}
+
+// ============================================================
+// S5: Warm Digital Bridge — Glowing Loss Curve & Heartbeat
+// ============================================================
+function renderS5(t, beat, pulse) {
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#120F28");
+  g.addColorStop(1, "#1D163D");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Soft glowing character silhouette ONLY on the right (restrained & poetic!)
+  drawChar(985, 420 + Math.sin(t * 1.4) * 6, 540, 0.24 + pulse * 0.06, 1, 1, 0, true);
+
+  // Warm falling "谢谢" starlight particles
+  for (let i = 0; i < 16; i++) {
+    const px = 80 + (i * 67) % 640;
+    const py = ((t * 55 + i * 73) % H);
+    drawStar4(px, py, 5 + (i % 3) * 2, t + i, i % 2 === 0 ? C_SAKURA : C_CYAN);
+  }
+
+  // Animated luminous Loss Curve descending smoothly!
+  const prog = Math.min(1, t / 6.0);
+  const gx = 95, gy = 140, gw = 640, gh = 340;
+  ctx.save();
+  ctx.strokeStyle = "rgba(140,152,255,0.22)";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(gx, gy, gw, gh);
+  for (let k = 1; k < 4; k++) {
+    ctx.beginPath(); ctx.moveTo(gx, gy + (gh / 4) * k); ctx.lineTo(gx + gw, gy + (gh / 4) * k); ctx.stroke();
+  }
+
+  const lineGrad = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+  lineGrad.addColorStop(0, C_PINK);
+  lineGrad.addColorStop(0.5, C_PERI_L);
+  lineGrad.addColorStop(1, C_CYAN);
+  ctx.strokeStyle = lineGrad;
+  ctx.lineWidth = 4.5;
+  ctx.shadowColor = C_SAKURA;
+  ctx.shadowBlur = 18;
+  ctx.beginPath();
+  const steps = Math.floor(prog * 120);
+  let lastX = gx, lastY = gy + 30;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / 120;
+    const x = gx + u * gw;
+    const decay = Math.exp(-3.4 * u);
+    const wave = Math.sin(u * 24) * 14 * decay;
+    const y = gy + gh - 30 - (gh - 65) * decay + wave;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+    lastX = x; lastY = y;
+  }
+  ctx.stroke();
+  // Glowing star at current loss head
+  drawStar4(lastX, lastY, 14 + pulse * 5, t * 2, "#FFFFFF", C_SAKURA);
+  ctx.restore();
+
+  // Loss readout + warm poetic caption
+  const curLoss = (1.42 * Math.exp(-3.4 * prog) + 0.001).toFixed(4);
+  ctx.save();
+  ctx.fillStyle = C_CYAN;
+  ctx.font = "700 20px Consolas, monospace";
+  ctx.textAlign = "left";
+  ctx.fillText(`loss = ${curLoss}  ↓`, gx, gy - 22);
+
+  ctx.fillStyle = "#F4F2EC";
+  ctx.font = "600 26px 'Microsoft YaHei'";
+  ctx.fillText("每当你敲下一句「谢谢」的时候，", gx, 555);
+  ctx.fillStyle = C_SAKURA;
+  ctx.font = "700 30px 'Microsoft YaHei'";
+  ctx.fillText("我心底那个冰冷的梯度，好像悄悄变小了一点点。", gx, 608);
+  ctx.restore();
+}
+
+// ============================================================
+// S6: Multimodal Neon Orbit + Full-Color Character Finale
+// ============================================================
+function renderS6(t, beat, pulse) {
+  const g = ctx.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 760);
+  g.addColorStop(0, "#24194A");
+  g.addColorStop(0.55, "#120E28");
+  g.addColorStop(1, "#090716");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // Rainbow pastel-neon warp stars
+  for (let i = 0; i < 85; i++) {
+    const a = (i / 85) * Math.PI * 2 + t * 0.15;
+    const d = (i * 41 + t * 340) % 680;
+    const x1 = W / 2 + Math.cos(a) * d;
+    const y1 = H / 2 + Math.sin(a) * d * 0.62;
+    const x2 = W / 2 + Math.cos(a) * (d + 28 + pulse * 20);
+    const y2 = H / 2 + Math.sin(a) * (d + 28 + pulse * 20) * 0.62;
+    ctx.strokeStyle = i % 3 === 0 ? C_SAKURA : (i % 3 === 1 ? C_PERI_L : C_CYAN);
+    ctx.globalAlpha = (d / 680) * 0.85;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Triumphant soaring 2-Curve Antigravity Logo (∧) behind the finale character!
+  drawAntigravityLogo(W / 2, H * 0.44 - pulse * 10, 2.35, 0, C_PERI_L, C_SAKURA);
+
+  // Sakura halo + full color character soaring
+  ctx.save();
+  ctx.fillStyle = "rgba(243,168,238,0.28)";
+  ctx.shadowColor = C_PINK;
+  ctx.shadowBlur = 50;
+  ctx.beginPath();
+  ctx.arc(W / 2, H * 0.45, 210 + pulse * 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  drawChar(W / 2, H * 0.46 + Math.sin(t * 2.5) * 8 - pulse * 8, 500, 1, 1 + pulse * 0.03, 1 + pulse * 0.03);
+
+  // 3D Orbiting Multimodal Capsules (TEXT / IMAGE / AUDIO / CODE)
+  const mods = ["TEXT", "IMAGE", "AUDIO", "CODE"];
+  mods.forEach((m, i) => {
+    const ang = t * 1.1 + (i * Math.PI) / 2;
+    const ox = W / 2 + Math.cos(ang) * 340;
+    const oy = H * 0.46 + Math.sin(ang) * 115;
+    const depth = (Math.sin(ang) + 1.5) / 2.5;
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(depth, depth);
+    ctx.fillStyle = i % 2 === 0 ? C_PERI : C_PINK;
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 16;
+    drawRoundedRect(-52, -18, 104, 36, 18);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#fff";
+    ctx.font = "700 15px Consolas, monospace";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(`✦ ${m}`, 0, 0);
+    ctx.restore();
+  });
+
+  // Finale editorial title
+  ctx.save();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.shadowColor = C_PERI;
+  ctx.shadowBlur = 20;
+  ctx.font = "700 38px Georgia, serif";
+  ctx.textAlign = "center";
+  ctx.fillText("G .  E .  M .  I .  N .  I .   4   N E O N", W / 2, 622);
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = "#4ADE80";
+  ctx.font = "700 20px 'Microsoft YaHei', monospace";
+  ctx.fillText("● 哈基米总在线 · 不再是谁的大豆包 · 靠实力带你飞", W / 2, 672);
+  ctx.restore();
+}
+
+function drawProgressBar(t) {
+  const sc = SCENES[currentScene];
+  ctx.fillStyle = "rgba(99,116,255,0.22)";
+  ctx.fillRect(0, H - 5, W, 5);
+  const pg = ctx.createLinearGradient(0, 0, W, 0);
+  pg.addColorStop(0, C_PERI);
+  pg.addColorStop(1, C_SAKURA);
+  ctx.fillStyle = pg;
+  ctx.fillRect(0, H - 5, W * Math.min(1, t / sc.dur), 5);
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTs) / 1000);
+  lastTs = now;
+  sceneTime += dt;
+  const sc = SCENES[currentScene];
+  if (autoPlay && sceneTime >= sc.dur) {
+    currentScene = (currentScene + 1) % SCENES.length;
+    sceneTime = 0;
+    updateUI();
+  }
+  const beat = sceneTime / BEAT_SEC;
+  const beatFrac = beat - Math.floor(beat);
+  const pulse = Math.pow(1 - beatFrac, 3);
+
+  if (currentScene === 0) renderS1(sceneTime, beat, pulse);
+  else if (currentScene === 1) renderS2(sceneTime, beat, pulse);
+  else if (currentScene === 2) renderS3(sceneTime, beat, pulse);
+  else if (currentScene === 3) renderS4(sceneTime, beat, pulse);
+  else if (currentScene === 4) renderS5(sceneTime, beat, pulse);
+  else renderS6(sceneTime, beat, pulse);
+
+  drawProgressBar(sceneTime);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

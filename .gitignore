@@ -1,0 +1,13 @@
+.venv/
+models/
+audio/
+__pycache__/
+*.wav
+*.mp3
+*.flac
+*.zip
+*.onnx
+*.ckpt
+*.safetensors
+*.part
+project/vsqx_parsed.json
