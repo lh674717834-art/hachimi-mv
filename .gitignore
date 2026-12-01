@@ -11,3 +11,10 @@ __pycache__/
 *.safetensors
 *.part
 project/vsqx_parsed.json
+# Local audio, lyrics, and QA renders (do not commit)
+*.mp3
+*.wav
+*.lrc
+data/lyrics.json
+out/
+__pycache__/

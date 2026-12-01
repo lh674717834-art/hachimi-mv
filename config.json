@@ -1,0 +1,123 @@
+{
+  "title": "哈基米.exe × INTERNET OVERDOSE",
+  "seed": 42026,
+  "video": { "width": 1280, "height": 720, "fps": 60 },
+  "paths": {
+    "audio": "/03%20INTERNET%20OVERDOSE%20feat.%20KOTOKO.mp3",
+    "features": "/hachimi-mv/data/audio_features.json",
+    "lyrics": "/hachimi-mv/data/lyrics.json",
+    "shots": "/hachimi-mv/data/shots_timing.json",
+    "copy": "/hachimi-mv/data/copy_script.json"
+  },
+  "safety": {
+    "maxFlash": 0.35
+  },
+  "glow": {
+    "base": 0.28,
+    "lowGain": 0.45
+  },
+  "post": {
+    "zoomOnLow": 0.018,
+    "aberration": 0.0016
+  },
+  "palettes": {
+    "boot": {
+      "bg": "#ECEAE4",
+      "panel": "#F7F6F2",
+      "line": "#9A97A8",
+      "text": "#23212E",
+      "sub": "#6D6A7D",
+      "accent": "#4E4B63",
+      "accent2": "#8A869E",
+      "hot": "#353247",
+      "cyan": "#6E7A8A",
+      "err": "#6D6A7D",
+      "bloomTint": [0.75, 0.75, 0.80],
+      "isDark": false
+    },
+    "day": {
+      "bg": "#F4F2EC",
+      "panel": "#FFFFFF",
+      "line": "#6374FF",
+      "text": "#1A1635",
+      "sub": "#5A5480",
+      "accent": "#6374FF",
+      "accent2": "#F3A8EE",
+      "hot": "#FF6EC7",
+      "cyan": "#38BDF8",
+      "err": "#F43F5E",
+      "bloomTint": [0.95, 0.72, 1.0],
+      "isDark": false
+    },
+    "dusk": {
+      "bg": "#2B2248",
+      "panel": "#372C5C",
+      "line": "#8C98FF",
+      "text": "#F4F2EC",
+      "sub": "#C3BBE8",
+      "accent": "#8C98FF",
+      "accent2": "#F3A8EE",
+      "hot": "#FF6EC7",
+      "cyan": "#6AE8FF",
+      "err": "#FB7185",
+      "bloomTint": [0.88, 0.74, 1.0],
+      "isDark": true
+    },
+    "night": {
+      "bg": "#110E24",
+      "panel": "#1B1638",
+      "line": "#8C98FF",
+      "text": "#F4F2EC",
+      "sub": "#B4AEDD",
+      "accent": "#8C98FF",
+      "accent2": "#FF6EC7",
+      "hot": "#FF6EC7",
+      "cyan": "#6AE8FF",
+      "err": "#FB7185",
+      "bloomTint": [0.82, 0.76, 1.0],
+      "isDark": true
+    },
+    "panic": {
+      "bg": "#190B1E",
+      "panel": "#29122E",
+      "line": "#FB7185",
+      "text": "#FFF1F5",
+      "sub": "#E5A5C0",
+      "accent": "#FB7185",
+      "accent2": "#FF6EC7",
+      "hot": "#FF2E63",
+      "cyan": "#6AE8FF",
+      "err": "#FF2E63",
+      "bloomTint": [1.0, 0.45, 0.65],
+      "isDark": true
+    },
+    "bridge": {
+      "bg": "#0D0B1D",
+      "panel": "#161230",
+      "line": "#7C83FF",
+      "text": "#F4F2EC",
+      "sub": "#9C96C7",
+      "accent": "#A5B4FC",
+      "accent2": "#F3A8EE",
+      "hot": "#F3A8EE",
+      "cyan": "#6AE8FF",
+      "err": "#FB7185",
+      "bloomTint": [0.85, 0.80, 1.0],
+      "isDark": true
+    },
+    "neon": {
+      "bg": "#120D29",
+      "panel": "#1D1542",
+      "line": "#6AE8FF",
+      "text": "#FFFFFF",
+      "sub": "#D4CCFF",
+      "accent": "#7C83FF",
+      "accent2": "#FF6EC7",
+      "hot": "#FF6EC7",
+      "cyan": "#6AE8FF",
+      "err": "#FB7185",
+      "bloomTint": [0.95, 0.82, 1.0],
+      "isDark": true
+    }
+  }
+}

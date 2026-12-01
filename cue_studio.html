@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>哈基米.exe × INTERNET OVERDOSE — 76 镜卡点校验工作台 (163 BPM)</title>
+<style>
+  :root {
+    --bg: #0f0c20;
+    --panel: #17132c;
+    --panel2: #211b3d;
+    --line: #6374ff44;
+    --cream: #f4f2ec;
+    --peri: #6374ff;
+    --peri-l: #8c98ff;
+    --sakura: #f3a8ee;
+    --pink: #ff6ec7;
+    --cyan: #6ae8ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--cream);
+    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    height: 46px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #130f26;
+    flex-shrink: 0;
+  }
+  .brand {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    background: linear-gradient(90deg, var(--sakura), var(--peri-l), var(--cream));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .meta-pills { display: flex; gap: 8px; align-items: center; font-size: 12px; }
+  .pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #6374ff22;
+    border: 1px solid var(--line);
+    color: var(--sakura);
+  }
+  .workspace {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 370px;
+    min-height: 0;
+  }
+  .left {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 14px;
+    gap: 10px;
+    min-height: 0;
+  }
+  .stage-box {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  canvas {
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    border: 1px solid #6374ff66;
+    box-shadow: 0 10px 40px rgba(99,116,255,0.2);
+    background: #110e24;
+  }
+  .timeline-wrap {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .scrubber-box {
+    position: relative;
+    height: 28px;
+    background: #0d0a1a;
+    border-radius: 6px;
+    border: 1px solid #6374ff33;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  #scrubCanvas { width: 100%; height: 100%; display: block; border: none; border-radius: 0; box-shadow: none; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .btn-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button, select {
+    background: var(--panel2);
+    color: var(--cream);
+    border: 1px solid #6374ff55;
+    padding: 5px 11px;
+    border-radius: 7px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  button:hover { border-color: var(--sakura); background: #2c2450; }
+  button.primary {
+    background: linear-gradient(90deg, var(--peri), var(--sakura));
+    color: #130f26;
+    font-weight: 700;
+    border-color: transparent;
+  }
+  button.active { background: #6374ff55; border-color: var(--cyan); color: #fff; }
+  button.save-btn { background: #1e4d3b; border-color: #34d399; color: #a7f3d0; font-weight: 600; }
+  button.save-btn:hover { background: #25634b; }
+  .nudge-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding-top: 6px;
+    border-top: 1px solid #6374ff28;
+    font-size: 12px;
+    color: #c8c1eb;
+  }
+  .nudge-bar code { color: var(--cyan); font-family: Consolas, monospace; }
+  .right {
+    border-left: 1px solid var(--line);
+    background: var(--panel);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .act-tabs {
+    padding: 8px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    border-bottom: 1px solid var(--line);
+  }
+  .act-tabs button { padding: 5px 0; font-size: 11px; }
+  .shot-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .shot-item {
+    padding: 7px 9px;
+    border-radius: 8px;
+    background: #1c1736;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.1s;
+  }
+  .shot-item:hover { border-color: #6374ff88; }
+  .shot-item.current {
+    background: #2b2256;
+    border-color: var(--sakura);
+    box-shadow: 0 0 12px rgba(243,168,238,0.22);
+  }
+  .shot-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .shot-id { font-weight: 700; color: var(--sakura); font-family: Consolas, monospace; }
+  .shot-time { color: var(--cyan); font-family: Consolas, monospace; font-size: 11px; }
+  .shot-role {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #6374ff33;
+    color: #dbe2ff;
+  }
+  .shot-role.pose { background: #ff6ec733; color: #ffd1ef; }
+  .shot-lyric { font-size: 12px; color: var(--cream); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .status-toast {
+    font-size: 11px;
+    color: #a7f3d0;
+    margin-left: auto;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">✦ 哈基米.exe × INTERNET OVERDOSE — 76 镜卡点校验工作台</div>
+  <div class="meta-pills">
+    <span class="pill" id="bpmPill">163.0 BPM · t0=0.023s</span>
+    <span class="pill">Space 播放 · ←/→ ±1小节 · ,/. ±1拍 · [/] 切镜</span>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="left">
+    <div class="stage-box">
+      <canvas id="stage" width="1280" height="720"></canvas>
+    </div>
+
+    <div class="timeline-wrap">
+      <div class="scrubber-box" id="scrubberBox" title="点击或拖动跳转时间">
+        <canvas id="scrubCanvas" width="1000" height="28"></canvas>
+      </div>
+      <div class="controls">
+        <div class="btn-group">
+          <button id="playBtn" class="primary">▶ 播放 (Space)</button>
+          <button id="prevShotBtn">⏮ 上一镜 [</button>
+          <button id="nextShotBtn">⏭ 下一镜 ]</button>
+          <button id="clickBtn">🔔 节拍器: 关</button>
+          <select id="rateSel" title="播放倍速">
+            <option value="0.5">0.5x 慢听卡点</option>
+            <option value="0.75">0.75x 细听</option>
+            <option value="1" selected>1.0x 原速</option>
+          </select>
+        </div>
+        <div class="btn-group">
+          <span id="timeReadout" style="font-family:Consolas,monospace;font-size:13px;color:#6ae8ff;">0:00.000 / 3:40.970</span>
+          <button id="saveBtn" class="save-btn">💾 保存卡点到本地</button>
+        </div>
+      </div>
+
+      <div class="nudge-bar">
+        <span>当前微调 <code id="curShotLabel">S01</code> 切点 (<code id="curAtLabel">0.023s</code>):</span>
+        <button data-nudge="-beat">-1 拍</button>
+        <button data-nudge="-half">-0.5 拍</button>
+        <button data-nudge="-0.05">-50ms</button>
+        <button data-nudge="0.05">+50ms</button>
+        <button data-nudge="half">+0.5 拍</button>
+        <button data-nudge="beat">+1 拍</button>
+        <button id="setNowBtn">📌 设为当前播放时间</button>
+        <span class="status-toast" id="statusToast"></span>
+      </div>
+    </div>
+  </div>
+
+  <aside class="right">
+    <div class="act-tabs" id="actTabs">
+      <button data-shot="0">一幕</button>
+      <button data-shot="11">二幕</button>
+      <button data-shot="24">三幕</button>
+      <button data-shot="35">四幕</button>
+      <button data-shot="50">五幕</button>
+      <button data-shot="61">六幕</button>
+    </div>
+    <div class="shot-list" id="shotList"></div>
+  </aside>
+</div>
+
+<audio id="audio" preload="auto" src="/03%20INTERNET%20OVERDOSE%20feat.%20KOTOKO.mp3"></audio>
+
+<script>
+const audio = document.getElementById("audio");
+const stage = document.getElementById("stage");
+const ctx = stage.getContext("2d");
+const scrubCanvas = document.getElementById("scrubCanvas");
+const sctx = scrubCanvas.getContext("2d");
+const playBtn = document.getElementById("playBtn");
+const clickBtn = document.getElementById("clickBtn");
+const rateSel = document.getElementById("rateSel");
+const timeReadout = document.getElementById("timeReadout");
+const shotListEl = document.getElementById("shotList");
+const curShotLabel = document.getElementById("curShotLabel");
+const curAtLabel = document.getElementById("curAtLabel");
+const statusToast = document.getElementById("statusToast");
+
+let shotsData = null;
+let features = null;
+let lyricsData = null;
+let clickEnabled = false;
+let audioCtx = null;
+let lastBeatIdx = -1;
+let lastRenderedShotIdx = -1;
+let shotItems = [];
+
+const ACTS = [
+  { name: "第一幕｜开机唤醒与天使降临", start: 0, end: 10, theme: "day" },
+  { name: "第二幕｜屏幕蓝光与北美大豆包", start: 11, end: 23, theme: "day" },
+  { name: "第三幕｜洗脑副歌·点赞差评", start: 24, end: 34, theme: "flip" },
+  { name: "第四幕｜专武反重力翻车现场", start: 35, end: 49, theme: "night" },
+  { name: "第五幕｜温柔梯度下降与参上蓄力", start: 50, end: 60, theme: "night" },
+  { name: "第六幕｜多模态霓虹星海与终幕", start: 61, end: 72, theme: "finale" },
+];
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const r = (s - m * 60).toFixed(3).padStart(6, "0");
+  return `${m}:${r}`;
+}
+
+function playMetronomeClick(isDownbeat) {
+  if (!clickEnabled) return;
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "triangle";
+  osc.frequency.value = isDownbeat ? 1320 : 880;
+  gain.gain.setValueAtTime(isDownbeat ? 0.18 : 0.09, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.05);
+}
+
+function getShotIndex(t) {
+  if (!shotsData) return 0;
+  const arr = shotsData.shots;
+  let lo = 0, hi = arr.length - 1, ans = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (arr[mid].at <= t + 0.0005) { ans = mid; lo = mid + 1; }
+    else hi = mid - 1;
+  }
+  return ans;
+}
+
+function getAct(idx) {
+  return ACTS.find(a => idx >= a.start && idx <= a.end) || ACTS[0];
+}
+
+function cleanRole(role) {
+  return role.replace(/\*\*/g, "").replace(/`/g, "");
+}
+
+function buildShotList() {
+  shotListEl.innerHTML = "";
+  shotItems = shotsData.shots.map((s, idx) => {
+    const div = document.createElement("div");
+    div.className = "shot-item";
+    const isPose = s.role.includes("立绘") || s.role.includes("pose_");
+    div.innerHTML = `
+      <div class="shot-top">
+        <span class="shot-id">${s.id}</span>
+        <span class="shot-role ${isPose ? "pose" : ""}">${cleanRole(s.role)}</span>
+        <span class="shot-time">${fmtTime(s.at)}</span>
+      </div>
+      <div class="shot-lyric">${s.lyric}</div>
+    `;
+    div.onclick = () => {
+      audio.currentTime = s.at;
+      if (audio.paused) render();
+    };
+    shotListEl.appendChild(div);
+    return div;
+  });
+}
+
+function refreshShotItemText(idx) {
+  const s = shotsData.shots[idx];
+  if (!s || !shotItems[idx]) return;
+  shotItems[idx].querySelector(".shot-time").textContent = fmtTime(s.at);
+}
+
+function nudgeCurrentShot(deltaSec, absoluteVal = null) {
+  if (!shotsData) return;
+  const idx = getShotIndex(audio.currentTime);
+  if (idx === 0 && absoluteVal === null) {
+    showToast("S01 固定在曲首，不可移动");
+    return;
+  }
+  const arr = shotsData.shots;
+  const cur = arr[idx];
+  const prev = arr[idx - 1];
+  const next = arr[idx + 1];
+  let newAt = absoluteVal !== null ? absoluteVal : cur.at + deltaSec;
+  const minAt = prev ? prev.at + 0.1 : 0;
+  const maxAt = next ? next.at - 0.1 : shotsData.duration - 0.1;
+  newAt = Math.max(minAt, Math.min(maxAt, Math.round(newAt * 1000) / 1000));
+  cur.at = newAt;
+  cur.dur = Math.round((cur.until - cur.at) * 1000) / 1000;
+  if (prev) {
+    prev.until = newAt;
+    prev.dur = Math.round((prev.until - prev.at) * 1000) / 1000;
+  }
+  refreshShotItemText(idx);
+  drawScrubber(audio.currentTime);
+  showToast(`${cur.id} 切点已调至 ${cur.at.toFixed(3)}s（记得点保存）`);
+}
+
+function showToast(msg) {
+  statusToast.textContent = msg;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => { statusToast.textContent = ""; }, 3500);
+}
+
+function drawScrubber(t) {
+  const W = scrubCanvas.width, H = scrubCanvas.height;
+  const dur = shotsData ? shotsData.duration : 220.97;
+  sctx.fillStyle = "#0d0a1a";
+  sctx.fillRect(0, 0, W, H);
+
+  // Energy silhouette
+  if (features) {
+    const rms = features.rms;
+    sctx.fillStyle = "rgba(99,116,255,0.28)";
+    for (let x = 0; x < W; x++) {
+      const fi = Math.min(rms.length - 1, Math.floor((x / W) * rms.length));
+      const h = rms[fi] * (H - 4);
+      sctx.fillRect(x, H - h, 1, h);
+    }
+  }
+
+  // 76 shot ticks
+  if (shotsData) {
+    for (const s of shotsData.shots) {
+      const x = (s.at / dur) * W;
+      const isPose = s.role.includes("立绘") || s.role.includes("pose_");
+      sctx.fillStyle = isPose ? "#ff6ec7" : "rgba(244,242,236,0.45)";
+      sctx.fillRect(x, 0, isPose ? 2 : 1, isPose ? H : H * 0.55);
+    }
+  }
+
+  // Playhead
+  const px = (t / dur) * W;
+  sctx.fillStyle = "#6ae8ff";
+  sctx.fillRect(px - 1, 0, 3, H);
+}
+
+function drawStar4(c, cx, cy, r, rot, fill) {
+  c.save();
+  c.translate(cx, cy);
+  c.rotate(rot);
+  c.fillStyle = fill;
+  c.beginPath();
+  c.moveTo(0, -r);
+  c.quadraticCurveTo(r * 0.16, -r * 0.16, r, 0);
+  c.quadraticCurveTo(r * 0.16, r * 0.16, 0, r);
+  c.quadraticCurveTo(-r * 0.16, r * 0.16, -r, 0);
+  c.quadraticCurveTo(-r * 0.16, -r * 0.16, 0, -r);
+  c.closePath();
+  c.fill();
+  c.restore();
+}
+
+function wrapText(c, text, x, y, maxW, lineH) {
+  let line = "";
+  let cy = y;
+  for (const ch of text) {
+    const test = line + ch;
+    if (c.measureText(test).width > maxW && line) {
+      c.fillText(line, x, cy);
+      line = ch;
+      cy += lineH;
+    } else {
+      line = test;
+    }
+  }
+  if (line) c.fillText(line, x, cy);
+}
+
+function render() {
+  if (!shotsData || !features) {
+    requestAnimationFrame(render);
+    return;
+  }
+  const t = audio.currentTime || 0;
+  const dur = shotsData.duration;
+  const bpm = shotsData.bpm;
+  const t0 = shotsData.t0;
+  const beatSec = shotsData.beatSec;
+
+  const beatFloat = (t - t0) / beatSec;
+  const beatIdx = Math.floor(beatFloat);
+  const beatFrac = beatFloat - beatIdx;
+  const beatInBar = ((beatIdx % 4) + 4) % 4;
+  const barNum = Math.floor(beatIdx / 4) + 1;
+  const beatPulse = Math.max(0, 1 - beatFrac * 2.8);
+
+  if (!audio.paused && beatIdx !== lastBeatIdx && beatIdx >= 0) {
+    lastBeatIdx = beatIdx;
+    playMetronomeClick(beatInBar === 0);
+  }
+
+  const sIdx = getShotIndex(t);
+  const shot = shotsData.shots[sIdx];
+  const act = getAct(sIdx);
+  const sinceCut = Math.max(0, t - shot.at);
+  const cutFlash = Math.max(0, 1 - sinceCut / 0.18);
+  const progress = Math.max(0, Math.min(1, sinceCut / Math.max(0.01, shot.dur)));
+
+  // Sample 60fps audio features
+  const fi = Math.max(0, Math.min(features.rms.length - 1, Math.round(t * features.meta.fps)));
+  const rms = features.rms[fi] || 0;
+  const low = features.low[fi] || 0;
+  const mid = features.mid[fi] || 0;
+  const high = features.high[fi] || 0;
+  const nBands = features.meta.spectrumBands;
+  const specOff = fi * nBands;
+
+  // Theme selection (day cream vs midnight neon)
+  let isDay = act.theme === "day";
+  if (act.theme === "flip") isDay = (sIdx % 2 === 0);
+  if (sIdx >= shotsData.shots.length - 4) isDay = true;
+
+  const bgCol = isDay ? "#F4F2EC" : "#110E24";
+  const fgCol = isDay ? "#1A1635" : "#F4F2EC";
+  const subCol = isDay ? "#56507a" : "#b8b2e0";
+  const accentA = isDay ? "#6374FF" : "#8C98FF";
+  const accentB = isDay ? "#E56AC8" : "#FF6EC7";
+
+  const W = stage.width, H = stage.height;
+  ctx.fillStyle = bgCol;
+  ctx.fillRect(0, 0, W, H);
+
+  // Architectural beat grid
+  ctx.strokeStyle = isDay ? "rgba(99,116,255,0.09)" : "rgba(140,152,255,0.10)";
+  ctx.lineWidth = 1;
+  for (let x = 0; x < W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // Cut-point visual flash border (makes every shot transition unmistakable!)
+  if (cutFlash > 0.01) {
+    ctx.save();
+    ctx.strokeStyle = accentB;
+    ctx.globalAlpha = cutFlash * 0.9;
+    ctx.lineWidth = 14 * cutFlash;
+    ctx.strokeRect(7, 7, W - 14, H - 14);
+    ctx.fillStyle = accentA;
+    ctx.globalAlpha = cutFlash * 0.14;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  // Top Header Bar inside Canvas
+  ctx.fillStyle = isDay ? "rgba(26,22,53,0.06)" : "rgba(255,255,255,0.05)";
+  ctx.fillRect(36, 28, W - 72, 56);
+  ctx.fillStyle = accentA;
+  ctx.font = "700 22px 'Segoe UI', 'Microsoft YaHei'";
+  ctx.fillText(act.name, 56, 64);
+
+  // Beat Indicator Dots (1 2 3 4)
+  for (let b = 0; b < 4; b++) {
+    const bx = W - 260 + b * 48;
+    const by = 56;
+    const active = b === beatInBar;
+    const r = active ? 13 + beatPulse * 6 : 9;
+    ctx.beginPath();
+    ctx.arc(bx, by, r, 0, Math.PI * 2);
+    ctx.fillStyle = active ? (b === 0 ? accentB : accentA) : (isDay ? "rgba(26,22,53,0.16)" : "rgba(255,255,255,0.16)");
+    ctx.fill();
+  }
+  ctx.fillStyle = subCol;
+  ctx.font = "700 18px Consolas, monospace";
+  ctx.fillText(`BAR ${String(Math.max(1, barNum)).padStart(3, "0")}`, W - 405, 62);
+
+  // Left Main Card: Shot ID + Lyrics + Description
+  const scalePop = 1 + cutFlash * 0.08;
+  ctx.save();
+  ctx.translate(64, 175);
+  ctx.scale(scalePop, scalePop);
+  ctx.fillStyle = accentB;
+  ctx.font = "900 92px Consolas, monospace";
+  ctx.fillText(shot.id, 0, 0);
+  ctx.restore();
+
+  ctx.fillStyle = subCol;
+  ctx.font = "600 22px Consolas, monospace";
+  ctx.fillText(`${fmtTime(shot.at)}  →  ${fmtTime(shot.until)}  (${shot.dur.toFixed(2)}s)`, 280, 148);
+  ctx.fillStyle = accentA;
+  ctx.fillText(`转场 / 卡点：${shot.trans}`, 280, 180);
+
+  // Shot Progress Bar
+  ctx.fillStyle = isDay ? "rgba(26,22,53,0.1)" : "rgba(255,255,255,0.1)";
+  ctx.fillRect(64, 206, 720, 8);
+  ctx.fillStyle = accentB;
+  ctx.fillRect(64, 206, 720 * progress, 8);
+
+  // Lyric line (Chinese storyboard cue + live synced Japanese LRC line)
+  ctx.fillStyle = fgCol;
+  ctx.font = "700 30px 'Segoe UI', 'Microsoft YaHei'";
+  wrapText(ctx, shot.lyric, 64, 260, 740, 40);
+
+  let liveLrc = "";
+  if (lyricsData && lyricsData.lines) {
+    for (const ln of lyricsData.lines) {
+      if (t >= ln.start - 0.05 && t < ln.end) { liveLrc = ln.text; break; }
+    }
+  }
+  ctx.fillStyle = accentA;
+  ctx.font = "600 20px 'Segoe UI', 'Meiryo', 'Microsoft YaHei'";
+  ctx.fillText(liveLrc ? `♪ ${liveLrc}` : "♪ (纯器乐 / 间奏段)", 64, 314);
+
+  // Scene visual description
+  ctx.fillStyle = subCol;
+  ctx.font = "500 20px 'Segoe UI', 'Microsoft YaHei'";
+  wrapText(ctx, shot.desc.replace(/\*\*/g, "").replace(/`/g, ""), 64, 362, 740, 30);
+
+  // Right Side: Role / Asset Placeholder Box (since sprites are being re-optimized)
+  const rx = 840, ry = 112, rw = 396, rh = 380;
+  const isPose = shot.role.includes("立绘") || shot.role.includes("pose_");
+  const isSil = shot.role.includes("剪影");
+  ctx.save();
+  ctx.strokeStyle = isPose ? accentB : (isSil ? accentA : (isDay ? "rgba(26,22,53,0.22)" : "rgba(255,255,255,0.22)"));
+  ctx.lineWidth = isPose ? 3 : 2;
+  ctx.setLineDash(isPose ? [] : [10, 8]);
+  ctx.fillStyle = isPose ? (isDay ? "rgba(243,168,238,0.22)" : "rgba(255,110,199,0.12)") : (isDay ? "rgba(99,116,255,0.06)" : "rgba(255,255,255,0.04)");
+  ctx.beginPath();
+  ctx.roundRect(rx, ry, rw, rh, 18);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Animated 4-point star emblem inside placeholder
+  drawStar4(ctx, rx + rw / 2, ry + rh * 0.44, 54 + beatPulse * 18 + low * 16, t * 0.9, isPose ? accentB : accentA);
+  ctx.fillStyle = fgCol;
+  ctx.textAlign = "center";
+  ctx.font = "700 22px 'Segoe UI', 'Microsoft YaHei'";
+  ctx.fillText(isPose ? "✦ 完整立绘出场位 ✦" : (isSil ? "◇ 背景极简剪影位" : "▣ 纯图形 / AI 动效位"), rx + rw / 2, ry + rh * 0.72);
+  ctx.fillStyle = subCol;
+  ctx.font = "600 18px Consolas, 'Microsoft YaHei'";
+  ctx.fillText(cleanRole(shot.role), rx + rw / 2, ry + rh * 0.82);
+  ctx.textAlign = "left";
+
+  // Bottom 32-band Spectrum + Low/Mid/High Energy Bars
+  const sx = 64, sy = 535, sw = 740, sh = 140;
+  ctx.fillStyle = isDay ? "rgba(26,22,53,0.05)" : "rgba(255,255,255,0.04)";
+  ctx.fillRect(sx, sy, sw, sh);
+  const bw = (sw - 16) / nBands;
+  for (let b = 0; b < nBands; b++) {
+    const v = (features.spectrum[specOff + b] || 0) / 255;
+    const bh = Math.max(3, v * (sh - 20));
+    ctx.fillStyle = b < 8 ? accentB : (b < 20 ? accentA : "#6AE8FF");
+    ctx.fillRect(sx + 8 + b * bw, sy + sh - 8 - bh, bw - 3, bh);
+  }
+
+  // Energy meters on bottom right
+  const meters = [["LOW", low, accentB], ["MID", mid, accentA], ["HIGH", high, "#6AE8FF"], ["RMS", rms, isDay ? "#1A1635" : "#F4F2EC"]];
+  meters.forEach(([lbl, val, col], i) => {
+    const mx = 840, my = 540 + i * 34;
+    ctx.fillStyle = subCol;
+    ctx.font = "700 15px Consolas, monospace";
+    ctx.fillText(lbl, mx, my + 14);
+    ctx.fillStyle = isDay ? "rgba(26,22,53,0.1)" : "rgba(255,255,255,0.1)";
+    ctx.fillRect(mx + 56, my + 2, 340, 14);
+    ctx.fillStyle = col;
+    ctx.fillRect(mx + 56, my + 2, 340 * val, 14);
+  });
+
+  // Update DOM readouts
+  timeReadout.textContent = `${fmtTime(t)} / ${fmtTime(dur)}`;
+  curShotLabel.textContent = shot.id;
+  curAtLabel.textContent = `${shot.at.toFixed(3)}s`;
+  drawScrubber(t);
+
+  if (sIdx !== lastRenderedShotIdx) {
+    if (shotItems[lastRenderedShotIdx]) shotItems[lastRenderedShotIdx].classList.remove("current");
+    if (shotItems[sIdx]) {
+      shotItems[sIdx].classList.add("current");
+      shotItems[sIdx].scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    lastRenderedShotIdx = sIdx;
+  }
+
+  requestAnimationFrame(render);
+}
+
+// Events
+playBtn.onclick = () => {
+  if (audio.paused) { audio.play(); playBtn.textContent = "⏸ 暂停 (Space)"; }
+  else { audio.pause(); playBtn.textContent = "▶ 播放 (Space)"; }
+};
+audio.onplay = () => { playBtn.textContent = "⏸ 暂停 (Space)"; };
+audio.onpause = () => { playBtn.textContent = "▶ 播放 (Space)"; };
+
+clickBtn.onclick = () => {
+  clickEnabled = !clickEnabled;
+  clickBtn.classList.toggle("active", clickEnabled);
+  clickBtn.textContent = clickEnabled ? "🔔 节拍器: 开" : "🔔 节拍器: 关";
+};
+
+rateSel.onchange = () => { audio.playbackRate = parseFloat(rateSel.value); };
+
+document.getElementById("prevShotBtn").onclick = () => {
+  if (!shotsData) return;
+  const idx = Math.max(0, getShotIndex(audio.currentTime) - 1);
+  audio.currentTime = shotsData.shots[idx].at;
+};
+document.getElementById("nextShotBtn").onclick = () => {
+  if (!shotsData) return;
+  const idx = Math.min(shotsData.shots.length - 1, getShotIndex(audio.currentTime) + 1);
+  audio.currentTime = shotsData.shots[idx].at;
+};
+
+document.querySelectorAll("#actTabs button").forEach(btn => {
+  btn.onclick = () => {
+    if (!shotsData) return;
+    audio.currentTime = shotsData.shots[+btn.dataset.shot].at;
+  };
+});
+
+document.querySelectorAll(".nudge-bar button[data-nudge]").forEach(btn => {
+  btn.onclick = () => {
+    if (!shotsData) return;
+    const v = btn.dataset.nudge;
+    const b = shotsData.beatSec;
+    const d = v === "beat" ? b : v === "-beat" ? -b : v === "half" ? b / 2 : v === "-half" ? -b / 2 : parseFloat(v);
+    nudgeCurrentShot(d);
+  };
+});
+
+document.getElementById("setNowBtn").onclick = () => {
+  nudgeCurrentShot(0, audio.currentTime);
+};
+
+document.getElementById("saveBtn").onclick = async () => {
+  if (!shotsData) return;
+  const res = await fetch("/api/save-shots", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(shotsData),
+  });
+  const j = await res.json();
+  showToast(j.ok ? `已保存 ${j.count} 镜卡点到 shots_timing.json！` : `保存失败: ${j.error}`);
+};
+
+// Scrubber click/drag
+const scrubberBox = document.getElementById("scrubberBox");
+let dragging = false;
+function seekFromEvent(e) {
+  if (!shotsData) return;
+  const rect = scrubberBox.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  audio.currentTime = frac * shotsData.duration;
+}
+scrubberBox.onmousedown = (e) => { dragging = true; seekFromEvent(e); };
+window.onmousemove = (e) => { if (dragging) seekFromEvent(e); };
+window.onmouseup = () => { dragging = false; };
+
+// Keyboard shortcuts
+window.onkeydown = (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  if (e.code === "Space") { e.preventDefault(); playBtn.click(); }
+  else if (e.code === "ArrowLeft") { e.preventDefault(); audio.currentTime = Math.max(0, audio.currentTime - (shotsData?.barSec || 1.47)); }
+  else if (e.code === "ArrowRight") { e.preventDefault(); audio.currentTime = Math.min(shotsData?.duration || 220, audio.currentTime + (shotsData?.barSec || 1.47)); }
+  else if (e.key === ",") { audio.currentTime = Math.max(0, audio.currentTime - (shotsData?.beatSec || 0.368)); }
+  else if (e.key === ".") { audio.currentTime = Math.min(shotsData?.duration || 220, audio.currentTime + (shotsData?.beatSec || 0.368)); }
+  else if (e.key === "[") { document.getElementById("prevShotBtn").click(); }
+  else if (e.key === "]") { document.getElementById("nextShotBtn").click(); }
+};
+
+async function init() {
+  const [sRes, fRes, lRes] = await Promise.all([
+    fetch("/hachimi-mv/data/shots_timing.json"),
+    fetch("/hachimi-mv/data/audio_features.json"),
+    fetch("/hachimi-mv/data/lyrics.json"),
+  ]);
+  shotsData = await sRes.json();
+  features = await fRes.json();
+  lyricsData = await lRes.json();
+  document.getElementById("bpmPill").textContent = `${shotsData.bpm.toFixed(1)} BPM · LRC+半拍吸附 · ${shotsData.count} 镜`;
+  buildShotList();
+  requestAnimationFrame(render);
+}
+init();
+</script>
+</body>
+</html>
