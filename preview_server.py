@@ -1,5 +1,6 @@
-"""Lightweight local server for Hachimi MV 76-shot beat calibration studio.
-Supports HTTP Range requests (for instant MP3 seeking) and saving calibrated shots_timing.json.
+"""Local static server for the Hachimi MV (preview, cue_check, sheet/export).
+Supports HTTP Range requests (instant MP3 seeking). Read-only: no write endpoints
+(shots_timing.json and its save endpoint were retired in BRIEF v2; timing lives in data/cues.json).
 """
 import json
 import mimetypes
@@ -10,7 +11,6 @@ from pathlib import Path
 from urllib.parse import unquote, urlparse
 
 MV_ROOT = Path(r"F:\MV").resolve()
-SHOTS_PATH = MV_ROOT / "hachimi-mv" / "data" / "shots_timing.json"
 PORT = 8765
 
 
@@ -30,17 +30,6 @@ class RangeRequestHandler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
-        parsed = urlparse(self.path)
-        if parsed.path == "/api/save-shots":
-            length = int(self.headers.get("Content-Length", "0"))
-            raw = self.rfile.read(length)
-            try:
-                data = json.loads(raw.decode("utf-8"))
-                SHOTS_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-                self._send_json(200, {"ok": True, "path": str(SHOTS_PATH), "count": len(data.get("shots", []))})
-            except Exception as e:
-                self._send_json(400, {"ok": False, "error": str(e)})
-            return
         self._send_json(404, {"ok": False, "error": "Not found"})
 
     def do_GET(self):
@@ -48,7 +37,7 @@ class RangeRequestHandler(BaseHTTPRequestHandler):
         rel = unquote(parsed.path).lstrip("/")
         if not rel:
             self.send_response(302)
-            self.send_header("Location", "/hachimi-mv/cue_studio.html")
+            self.send_header("Location", "/hachimi-mv/index.html")
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
@@ -120,5 +109,5 @@ class RangeRequestHandler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     server = ThreadingHTTPServer(("127.0.0.1", PORT), RangeRequestHandler)
-    print(f"[CueStudio] Serving {MV_ROOT} at http://127.0.0.1:{PORT}/hachimi-mv/cue_studio.html", flush=True)
+    print(f"[mv] Serving {MV_ROOT} at http://127.0.0.1:{PORT}/hachimi-mv/index.html", flush=True)
     server.serve_forever()

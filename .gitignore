@@ -1,20 +1,26 @@
+# Python / env
 .venv/
-models/
-audio/
 __pycache__/
-*.wav
-*.mp3
-*.flac
-*.zip
+*.pyc
+models/
 *.onnx
 *.ckpt
 *.safetensors
 *.part
-project/vsqx_parsed.json
-# Local audio, lyrics, and QA renders (do not commit)
+*.zip
+
+# Audio (copyrighted song, local renders) and lyrics - do not commit
+audio/
 *.mp3
 *.wav
+*.flac
 *.lrc
 data/lyrics.json
-out/
-__pycache__/
+project/vsqx_parsed.json
+
+# Generated renders / contact sheets / archived snapshots (regenerable, kept locally)
+# Exceptions: the signed H.peak reference and the H flash json that check_peak.py compares against.
+/out/*
+!/out/flash_render_H_f9300-12230_s1.json
+/archive/*
+!/archive/peak_v10_signed_20261203/

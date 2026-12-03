@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>卡点核验 · INTERNET OVERDOSE · cues.json</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#0e0e14;--panel:#181822;--panel2:#23232f;--line:#33334a;--fg:#ecebf3;--dim:#9a98ad;--acc:#6ae8ff;--init:#ff3d6e;--grid:#ffd166;--ok:#4ade80;--edit:#ff9f43;}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;font-size:16px;display:flex;flex-direction:column;overflow:hidden}
+.mono{font-family:Consolas,"Cascadia Mono",monospace}
+.dim{color:var(--dim)}
+.note{background:#2a2110;color:#ffd99a;padding:6px 14px;font-size:14px;border-bottom:1px solid #4a3a1a;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note b{color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+button,select,input{font:inherit;font-size:14px;color:var(--fg);background:var(--panel2);border:1px solid #47475f;border-radius:6px;padding:3px 9px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.on{background:#1d4b58;border-color:var(--acc);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+#playBtn{font-size:18px;font-weight:700;min-width:120px;padding:5px 12px}
+#clock{font-size:30px;color:var(--acc);min-width:160px}
+#barbeat{font-size:30px;color:#fff;min-width:90px}
+.lbl{font-size:13px;color:var(--dim)}
+.grp{display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+input[type=range]{width:76px;padding:0;accent-color:var(--acc)}
+input[type=number]{width:70px;cursor:text;text-align:right}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%}
+.status{padding:3px 14px;font-size:13px;color:var(--dim);background:#12121a;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status.err{color:#ff8fa8}
+main{flex:1;display:grid;grid-template-columns:1fr 470px;min-height:0}
+.left{display:flex;flex-direction:column;gap:10px;padding:12px;min-height:0;min-width:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+#secBox{display:flex;align-items:center;gap:14px;padding:10px 14px}
+#secSw{width:54px;height:54px;border-radius:8px;flex-shrink:0;background:#555}
+#secName{font-size:28px;font-weight:700}
+#secInfo{font-size:14px;color:var(--dim);margin-top:2px}
+#beatDots{margin-left:auto;display:flex;gap:8px}
+#beatDots span{width:30px;height:30px;border-radius:6px;background:#2a2a38;border:1px solid #444}
+#beatDots span.on{background:var(--acc)}
+#beatDots span.on.down{background:#fff}
+#flash{position:relative;flex:1;min-height:170px;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center}
+#flashGlow{position:absolute;inset:0;opacity:0;pointer-events:none}
+.fl-in{position:relative;padding:10px 20px;text-shadow:0 2px 6px #000a}
+#flId{font-size:60px;font-weight:800;font-family:Consolas,monospace;letter-spacing:1px}
+#flWhat{font-size:26px;margin-top:6px}
+#flMeta{font-size:15px;color:var(--dim);margin-top:8px}
+#flNext{font-size:15px;color:var(--dim);margin-top:4px}
+#lyr{padding:12px 16px;min-height:96px}
+#lyrText{font-size:34px;font-weight:700;font-family:"Meiryo","Yu Gothic","Microsoft YaHei",sans-serif;min-height:46px}
+#lyrInfo{font-size:14px;color:var(--dim);margin-top:4px}
+#tl{padding:8px 10px}
+.tlhead{display:flex;gap:12px;align-items:center;font-size:13px;color:var(--dim);margin:2px 0 4px;flex-wrap:wrap}
+.tlhead .k{display:inline-flex;align-items:center;gap:4px}
+.sw{display:inline-block;width:16px;height:0;border-top:3px solid}
+canvas{display:block;width:100%;border-radius:6px;cursor:crosshair}
+#tlFull{height:96px}
+#tlZoom{height:110px;margin-top:6px}
+.right{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.lhead{padding:8px 10px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.lhead .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px}
+.lhead label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+#selInfo{font-size:14px;color:var(--acc)}
+#count{font-size:13px;color:var(--dim)}
+#list{flex:1;overflow-y:auto;padding:6px;display:flex;flex-direction:column;gap:5px}
+.row{background:#1e1e2a;border:1px solid transparent;border-left:4px solid #555;border-radius:7px;padding:6px 8px;cursor:pointer}
+.row:hover{border-color:#555a80}
+.row.init{border-left-color:var(--init)}
+.row.grid{border-left-color:var(--grid)}
+.row.measured{border-left-color:#8f96c8}
+.row.confirmed{border-left-color:#4ade80}
+.row.conf{background:#17261d}
+.row.sel{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset;background:#1b2f38}
+.r1{display:flex;gap:6px;align-items:center;font-size:14px}
+.r1 b{font-size:15px}
+.sp{flex:1}
+.tag{font-size:11px;padding:0 5px;border-radius:4px;font-weight:700}
+.tag.cue{background:#1f5a6b;color:#bff3ff}
+.tag.lyr{background:#6b1f5a;color:#ffd0f2}
+.st{font-size:11px;padding:0 5px;border-radius:4px}
+.st.initial{background:var(--init);color:#fff}
+.st.confirmed{background:#1f4a2c;color:#bff5cf}
+.st.grid{border:1px dashed var(--grid);color:var(--grid)}
+.st.measured{background:#33364d;color:#cfd3ff}
+.okb{font-size:11px;color:#0b2;background:#bff5cf;padding:0 5px;border-radius:4px}
+.tt{color:var(--acc);font-size:15px}
+.bb{color:var(--dim);font-size:12px}
+.delta{color:var(--edit);font-size:13px;font-family:Consolas,monospace}
+.r2{font-size:15px;margin-top:3px;font-family:"Meiryo","Yu Gothic","Microsoft YaHei",sans-serif}
+.r2s{font-size:12px;color:var(--dim);margin-top:2px}
+.r3{display:flex;gap:4px;margin-top:5px;flex-wrap:wrap}
+.r3 button{font-size:12px;padding:1px 6px}
+.keys{padding:6px 10px;border-top:1px solid var(--line);font-size:12px;color:var(--dim);line-height:1.6}
+.keys code{color:#fff;background:#2b2b3a;padding:0 4px;border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="note">
+  <span>⚠ mp3 解码可能带<b>编码延迟</b>（不同浏览器对编码器 padding 处理不同，音频可能整体前后偏几十 ms）。请对照<b>第 7 小节 8.857 s</b> 那下满编重拍（A.fullHit）自查：节拍器强拍和 cue 音是否与鼓同时。若整体偏，用右边“全局偏移”调——<b>只影响提示音和闪光，不写进导出</b>。</span>
+  <button id="hitBtn" disabled>▶ 从 6.4 s 听第 7 小节</button>
+  <span class="grp">全局偏移
+    <button data-off="-10">−10</button><button data-off="-1">−1</button>
+    <input id="offIn" type="number" step="1" value="0"> ms
+    <button data-off="1">+1</button><button data-off="10">+10</button><button data-off="reset">归零</button>
+  </span>
+  <span class="dim">（正值 = 提示音推后）</span>
+</div>
+
+<div class="bar">
+  <button id="playBtn" disabled>▶ 播放</button>
+  <span class="mono" id="clock">0:00.000</span><span class="mono dim" id="durTxt">/ –</span>
+  <span class="lbl">小节.拍</span><span class="mono" id="barbeat">–</span>
+  <span class="grp">速度 <button data-rate="0.5">0.5×</button><button data-rate="0.75">0.75×</button><button data-rate="1" class="on">1×</button></span>
+  <span class="grp">音乐 <input type="range" id="vMusic" min="0" max="1" step="0.01"></span>
+  <span class="grp"><span class="dot" style="background:#fff"></span><button id="tMet" data-tog="met">节拍器</button><input type="range" id="vMet" data-vol="met" min="0" max="1" step="0.01"></span>
+  <span class="grp"><span class="dot" style="background:#6ae8ff"></span><button id="tCue" data-tog="cue">cue 音</button><input type="range" id="vCue" data-vol="cue" min="0" max="1" step="0.01"></span>
+  <span class="grp"><span class="dot" style="background:#ff7ad9"></span><button id="tLyr" data-tog="lyr">歌词音</button><input type="range" id="vLyr" data-vol="lyr" min="0" max="1" step="0.01"></span>
+  <button id="exportBtn" disabled>⬇ 导出 cues.json</button>
+  <button id="discardBtn" disabled>丢弃全部修改</button>
+</div>
+<div id="status" class="status">加载中…</div>
+
+<main>
+  <div class="left">
+    <section id="secBox" class="box">
+      <div id="secSw"></div>
+      <div><div id="secName">–</div><div id="secInfo"></div></div>
+      <div id="beatDots"><span></span><span></span><span></span><span></span></div>
+    </section>
+    <section id="flash" class="box">
+      <div id="flashGlow"></div>
+      <div class="fl-in">
+        <div id="flId">—</div>
+        <div id="flWhat"></div>
+        <div id="flMeta"></div>
+        <div id="flNext"></div>
+      </div>
+    </section>
+    <section id="lyr" class="box">
+      <div id="lyrText"></div>
+      <div id="lyrInfo"></div>
+    </section>
+    <section id="tl" class="box">
+      <div class="tlhead">
+        <span>全曲时间轴（点击跳转）　上排 cue · 下排歌词</span>
+        <span class="k"><span class="sw" style="border-color:#ff3d6e"></span>initial</span>
+        <span class="k"><span class="sw" style="border-top-style:dashed;border-color:#ffd166"></span>grid</span>
+        <span class="k"><span class="sw" style="border-color:#cfd3ff"></span>measured</span>
+        <span class="k"><span class="sw" style="border-color:#4ade80"></span>已确认</span>
+        <span class="k"><span class="dot" style="background:#ff9f43"></span>已改</span>
+      </div>
+      <canvas id="tlFull"></canvas>
+      <div class="tlhead" style="margin-top:6px">
+        <span>局部放大（细线 = 拍，粗线 = 小节线，数字 = 小节号）</span>
+        <select id="zoomSel"><option value="5">5 s</option><option value="10" selected>10 s</option><option value="20">20 s</option></select>
+      </div>
+      <canvas id="tlZoom"></canvas>
+    </section>
+  </div>
+
+  <aside class="right">
+    <div class="lhead">
+      <div class="r">
+        <select id="filt"><option value="all">cue + 歌词</option><option value="cue">仅 cue</option><option value="lyr">仅歌词</option></select>
+        <label><input type="checkbox" id="onlyInit"> 全部 initial</label>
+        <label><input type="checkbox" id="onlyUnconf"> 仅未确认</label>
+        <label><input type="checkbox" id="onlyEdit"> 仅已改</label>
+      </div>
+      <div id="selInfo">未选中（点一条：从它前 2 秒开始播）</div>
+      <div id="count"></div>
+    </div>
+    <div id="list"></div>
+    <div class="keys">
+      <code>空格</code> 播放/暂停　<code>←</code><code>→</code> ±1 小节　<code>[</code><code>]</code> 上/下一条（跳到其前 2 s）　<code>-</code><code>=</code> 选中条 ±10 ms
+    </div>
+  </aside>
+</main>
+
+<script>
+'use strict';
+const CUES_URL = 'data/cues.json';
+const MP3_URL = '/' + encodeURIComponent('03 INTERNET OVERDOSE feat. KOTOKO.mp3');
+const LRC_URL = '/' + encodeURIComponent('03 INTERNET OVERDOSE feat. KOTOKO.lrc');
+const DKEY = 'cue_check_draft_v1';
+const LOOKAHEAD = 0.25;     // 调度窗口（AudioContext 秒）
+const SCHED_MS = 25;        // 调度泵间隔；只负责往前排期，真正发声由 start(when) 按采样精度触发
+const START_DELAY = 0.06;
+const SEC_COL = ['#8a8f9e','#6374ff','#f3a8ee','#a77bd9','#ff5c7a','#f08a3c','#3aa89a','#ffcf4a','#e8e2d0'];
+const ST = {measured:'实测', grid:'网格', initial:'待听', confirmed:'已确认'};
+const $ = id => document.getElementById(id);
+
+let data = null, M = null, buf = null, ctx = null, dur = 220.97;
+let musicGain = null, noiseBuf = null;
+const buses = {};
+let items = [], byKey = {}, cueItems = [], lyrItems = [], vis = [];
+let playing = false, src = null, startCtx = 0, startPos = 0, pausedPos = 0, rate = 1, schedCursor = 0;
+const live = new Set();
+let schedTimer = null;
+const tog = {met: true, cue: true, lyr: true};
+const vol = {music: 0.8, met: 0.5, cue: 0.6, lyr: 0.5};
+let offsetMs = 0;
+let selKey = null;
+let lastVisT = 0, flashT0 = -1e9, flashList = [];
+
+// ---------- 工具 ----------
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const round3 = x => Math.round(x * 1000) / 1000;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmt(t) { const neg = t < 0; t = Math.abs(t); const m = Math.floor(t / 60); const s = (t - m * 60).toFixed(3).padStart(6, '0'); return (neg ? '-' : '') + m + ':' + s; }
+function fmtLrc(t) { const m = Math.floor(t / 60); return String(m).padStart(2, '0') + ':' + (t - m * 60).toFixed(2).padStart(5, '0'); }
+function beatTime(k) { return M.t0 + k * M.beat; }   // 第 k 拍（0 起）的时间，k%4==0 为强拍
+function liveBarBeat(t) { const k = (t - M.t0) / M.beat + 1e-6; const bar = Math.floor(k / 4) + 1; const beat = Math.floor(k - (bar - 1) * 4) + 1; return {bar, beat, k}; }
+function barBeat(t) { // 导出用：与原文件同口径，保留两位小数
+  const k = Math.round((t - M.t0) / M.beat * 100) / 100;
+  const bar = Math.floor(k / 4) + 1;
+  const beat = Math.round((k - (bar - 1) * 4 + 1) * 100) / 100;
+  return {bar, beat};
+}
+const fmtBeat = b => Number.isInteger(b) ? String(b) : b.toFixed(2);
+function setStatus(msg, err) { const el = $('status'); el.textContent = msg; el.classList.toggle('err', !!err); if (err) console.error('[cue_check]', msg); }
+let toastTimer = null, baseStatus = '';
+function toast(msg) { $('status').textContent = msg; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('status').textContent = baseStatus; }, 3500); }
+
+// ---------- 音频图 ----------
+function ensureCtx() {
+  if (!ctx) {
+    try { ctx = new AudioContext({latencyHint: 'interactive', sampleRate: buf ? buf.sampleRate : undefined}); }
+    catch (e) { ctx = new AudioContext({latencyHint: 'interactive'}); }
+    musicGain = ctx.createGain(); musicGain.connect(ctx.destination);
+    for (const k of ['met', 'cue', 'lyr']) { buses[k] = ctx.createGain(); buses[k].connect(ctx.destination); }
+    const n = Math.floor(ctx.sampleRate * 0.2);
+    noiseBuf = ctx.createBuffer(1, n, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    applyVolumes();
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+}
+function applyVolumes() {
+  if (!ctx) return;
+  musicGain.gain.value = vol.music;
+  for (const k of ['met', 'cue', 'lyr']) buses[k].gain.value = tog[k] ? vol[k] : 0;
+}
+function tone(type, when, accent) {
+  const now = ctx.currentTime;
+  if (when < now) when = now;
+  const g = ctx.createGain(); g.connect(buses[type]);
+  const nodes = [];
+  if (type === 'met') {          // 节拍器：短正弦，强拍 1760 Hz，其余 880 Hz
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(accent ? 1760 : 880, when);
+    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(accent ? 1.0 : 0.55, when + 0.002); g.gain.exponentialRampToValueAtTime(0.0005, when + 0.06);
+    o.connect(g); o.start(when); o.stop(when + 0.07); nodes.push(o);
+  } else if (type === 'cue') {   // cue：带通噪声“啪” + 低方波，像拍手
+    const n = ctx.createBufferSource(); n.buffer = noiseBuf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.9;
+    n.connect(bp); bp.connect(g);
+    const o = ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(392, when);
+    const og = ctx.createGain(); og.gain.setValueAtTime(0.25, when); og.gain.exponentialRampToValueAtTime(0.0005, when + 0.12);
+    o.connect(og); og.connect(g);
+    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(1.0, when + 0.001); g.gain.exponentialRampToValueAtTime(0.0005, when + 0.13);
+    n.start(when); n.stop(when + 0.14); o.start(when); o.stop(when + 0.14); nodes.push(n, o);
+  } else {                       // 歌词：三角波上滑音 587→1175 Hz
+    const o = ctx.createOscillator(); o.type = 'triangle';
+    o.frequency.setValueAtTime(587, when); o.frequency.exponentialRampToValueAtTime(1175, when + 0.08);
+    g.gain.setValueAtTime(0, when); g.gain.linearRampToValueAtTime(0.9, when + 0.004); g.gain.exponentialRampToValueAtTime(0.0005, when + 0.16);
+    o.connect(g); o.start(when); o.stop(when + 0.17); nodes.push(o);
+  }
+  for (const nd of nodes) { live.add(nd); nd.onended = () => live.delete(nd); }
+}
+function killLive() { for (const n of live) { try { n.onended = null; n.stop(); } catch (e) {} } live.clear(); }
+
+// 歌曲时间 <-> AudioContext 时间（含 playbackRate 换算）
+const songAtCtx = c => startPos + (c - startCtx) * rate;
+const ctxAtSong = s => startCtx + (s - startPos) / rate;
+function songNow() { return playing ? clamp(startPos + Math.max(0, ctx.currentTime - startCtx) * rate, 0, dur) : pausedPos; }
+function heardCtx() {
+  let c = null;
+  if (ctx.getOutputTimestamp) {
+    const ts = ctx.getOutputTimestamp();
+    if (ts && ts.contextTime > 0 && ts.performanceTime > 0) c = ts.contextTime + (performance.now() - ts.performanceTime) / 1000;
+  }
+  if (c == null) c = ctx.currentTime - (ctx.outputLatency || 0) - (ctx.baseLatency || 0);
+  return Math.min(c, ctx.currentTime);
+}
+// 耳朵此刻听到的歌曲位置（画面用）
+function heardT() { return playing ? clamp(startPos + Math.max(0, heardCtx() - startCtx) * rate, 0, dur) : pausedPos; }
+
+function schedule() {
+  if (!playing) return;
+  const a = schedCursor;
+  const b = Math.min(dur + 0.5, songAtCtx(ctx.currentTime + LOOKAHEAD));
+  if (b <= a) return;
+  const off = offsetMs / 1000;
+  if (tog.met) {
+    let k = Math.max(0, Math.floor((a - off - M.t0) / M.beat));
+    for (;; k++) { const s = beatTime(k) + off; if (s >= b) break; if (s >= a) tone('met', ctxAtSong(s), k % 4 === 0); }
+  }
+  if (tog.cue) {
+    const seen = new Set();
+    for (const it of cueItems) { const s = it.t + off; if (s >= a && s < b) { const key = Math.round(s * 1000); if (seen.has(key)) continue; seen.add(key); tone('cue', ctxAtSong(s)); } }
+  }
+  if (tog.lyr) {
+    for (const it of lyrItems) { const s = it.t + off; if (s >= a && s < b) tone('lyr', ctxAtSong(s)); }
+  }
+  schedCursor = b;
+}
+function stopSource() { if (src) { const s = src; src = null; try { s.onended = null; s.stop(); } catch (e) {} } }
+function startAt(pos) {
+  if (!buf) return;
+  ensureCtx(); stopSource(); killLive();
+  pos = clamp(pos, 0, dur - 0.01);
+  const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = rate; s.connect(musicGain);
+  const when = ctx.currentTime + START_DELAY;
+  s.start(when, pos);
+  s.onended = () => { if (src === s) { src = null; playing = false; pausedPos = dur; killLive(); updatePlayBtn(); } };
+  src = s; startCtx = when; startPos = pos; schedCursor = pos; playing = true; lastVisT = pos;
+  schedule();
+  if (!schedTimer) schedTimer = setInterval(schedule, SCHED_MS);
+  updatePlayBtn();
+}
+function pause() { if (!playing) return; pausedPos = songNow(); playing = false; stopSource(); killLive(); updatePlayBtn(); }
+function togglePlay() { if (!buf) return; if (playing) pause(); else startAt(pausedPos >= dur - 0.02 ? 0 : pausedPos); }
+function seek(pos) { pos = clamp(pos, 0, dur); if (playing) startAt(pos); else { pausedPos = pos; lastVisT = pos; } }
+function setRate(r) { if (playing) { const p = songNow(); rate = r; startAt(p); } else rate = r; document.querySelectorAll('[data-rate]').forEach(b => b.classList.toggle('on', +b.dataset.rate === r)); }
+function resync() { if (playing) { killLive(); schedCursor = songAtCtx(ctx.currentTime); schedule(); } }
+function updatePlayBtn() { $('playBtn').textContent = playing ? '⏸ 暂停' : '▶ 播放'; }
+
+// ---------- 数据 ----------
+function parseLrc(txt) {
+  const all = [];
+  txt.replace(/^﻿/, '').split(/\r?\n/).forEach(line => {
+    const m = line.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/);
+    if (m) all.push({t: +m[1] * 60 + +m[2], text: m[3].trim()});
+  });
+  const lines = [];
+  all.forEach((e, i) => { if (e.text) lines.push({t: e.t, text: e.text, end: i + 1 < all.length ? all[i + 1].t : null}); });
+  return lines;
+}
+function buildItems(lrcLines) {
+  items = []; byKey = {};
+  data.cues.forEach((c, n) => items.push({type: 'cue', key: 'c:' + c.id, ord: n, label: c.id, ref: c, orig: c.t, t: c.t, status: c.status, confirmed: !!c.confirmed || c.status === 'confirmed',
+    text: c.what, sub: [c.kind, '乐章 ' + c.section, c.note].filter(Boolean).join(' · ')}));
+  data.lyrics.forEach((l, n) => { const lr = lrcLines[l.i];
+    items.push({type: 'lyr', key: 'l:' + l.i, ord: n, label: '歌词 #' + l.i, ref: l, orig: l.t, t: l.t, status: l.status, confirmed: !!l.confirmed || l.status === 'confirmed',
+      text: lr ? lr.text : '（LRC 缺这一行）', lrc: l.lrc, endLrc: lr ? lr.end : null, note: l.note || ''}); });
+  items.sort((a, b) => a.orig - b.orig || (a.type === b.type ? a.ord - b.ord : (a.type === 'cue' ? -1 : 1)));
+  items.forEach(it => byKey[it.key] = it);
+  cueItems = items.filter(it => it.type === 'cue');
+  lyrItems = items.filter(it => it.type === 'lyr').sort((a, b) => a.ref.i - b.ref.i);
+}
+const isEdited = it => Math.abs(it.t - it.orig) > 0.0005;
+function lyricEnd(idx) {
+  const it = lyrItems[idx];
+  let e = it.endLrc != null ? it.t + (it.endLrc - it.lrc) : it.t + 5;
+  const nx = lyrItems[idx + 1]; if (nx) e = Math.min(e, nx.t);
+  return Math.max(e, it.t + 0.3);
+}
+
+// ---------- 草稿（localStorage，防误关页面） ----------
+function saveDraft() {
+  const d = {items: {}, offsetMs, vol, tog};
+  items.forEach(it => { if (isEdited(it) || it.confirmed) d.items[it.key] = {t: it.t, orig: it.orig, c: it.confirmed}; });
+  try { localStorage.setItem(DKEY, JSON.stringify(d)); } catch (e) {}
+}
+function loadDraft() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(DKEY) || 'null'); } catch (e) {}
+  if (!d) return 0;
+  let n = 0;
+  for (const [k, v] of Object.entries(d.items || {})) { const it = byKey[k]; if (it && Math.abs(it.orig - v.orig) < 1e-6) { it.t = v.t; it.confirmed = !!v.c; n++; } }
+  if (typeof d.offsetMs === 'number') offsetMs = d.offsetMs;
+  Object.assign(vol, d.vol || {}); Object.assign(tog, d.tog || {});
+  return n;
+}
+
+// ---------- 列表 ----------
+function buildList() {
+  const f = $('filt').value, oi = $('onlyInit').checked, ou = $('onlyUnconf').checked, oe = $('onlyEdit').checked;
+  items.forEach(it => it.el = null);
+  vis = items.filter(it => (f === 'all' || f === it.type) && (!oi || it.status === 'initial') && (!ou || !it.confirmed) && (!oe || isEdited(it)));
+  const list = $('list'); list.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  vis.forEach(it => { const d = document.createElement('div'); d.dataset.key = it.key; it.el = d; fillRow(it); frag.appendChild(d); });
+  list.appendChild(frag);
+  updateCount();
+}
+function fillRow(it) {
+  const el = it.el; if (!el) return;
+  const d = it.t - it.orig;
+  const bb = barBeat(it.t);
+  el.className = 'row ' + it.status + (it.status === 'initial' ? ' init' : '') + (it.confirmed ? ' conf' : '') + (it.key === selKey ? ' sel' : '');
+  let sub = '';
+  if (it.type === 'lyr') { const dl = Math.round((it.t - it.lrc) * 1000); sub = `LRC [${fmtLrc(it.lrc)}] · 差 ${dl > 0 ? '+' : ''}${dl} ms` + (it.note ? ' · ' + it.note : ''); }
+  else sub = it.sub;
+  el.innerHTML =
+    `<div class="r1"><span class="tag ${it.type}">${it.type === 'cue' ? 'CUE' : '词'}</span><b class="mono">${esc(it.label)}</b>` +
+    `<span class="st ${it.status}">${ST[it.status] || esc(it.status)}</span>${it.confirmed ? '<span class="okb">✓ 已确认</span>' : ''}<span class="sp"></span>` +
+    (Math.abs(d) > 0.0005 ? `<span class="delta">${d > 0 ? '+' : ''}${Math.round(d * 1000)}ms</span>` : '') +
+    `<span class="mono tt">${it.t.toFixed(3)}</span><span class="mono bb">${bb.bar}:${fmtBeat(bb.beat)}</span></div>` +
+    `<div class="r2">${esc(it.text)}</div><div class="r2s">${esc(sub)}</div>` +
+    `<div class="r3"><button data-a="-b">−1拍</button><button data-a="-10">−10ms</button><button data-a="+10">+10ms</button><button data-a="+b">+1拍</button>` +
+    `<button data-a="now" title="把 t 设为此刻听到的位置">设为当前</button><button data-a="reset">还原</button><button data-a="conf">${it.confirmed ? '取消确认' : '✓ 确认'}</button></div>`;
+}
+function updateCount() {
+  const ni = items.filter(it => it.status === 'initial').length;
+  const nc = items.filter(it => it.confirmed).length;
+  const ne = items.filter(isEdited).length;
+  $('count').textContent = `显示 ${vis.length} / ${items.length} 条（cue ${cueItems.length} · 歌词 ${lyrItems.length}）· initial ${ni} · 已确认 ${nc} · 已改 ${ne}`;
+}
+function updateSelInfo() {
+  const it = byKey[selKey];
+  $('selInfo').textContent = it ? `已选 ${it.label} · t = ${it.t.toFixed(3)} s（原 ${it.orig.toFixed(3)}）· 按 - / = 微调 10 ms` : '未选中（点一条：从它前 2 秒开始播）';
+}
+function select(it, scroll) {
+  const prev = byKey[selKey]; if (prev && prev.el) prev.el.classList.remove('sel');
+  selKey = it ? it.key : null;
+  if (it && it.el) { it.el.classList.add('sel'); if (scroll) it.el.scrollIntoView({block: 'nearest'}); }
+  updateSelInfo();
+}
+function edited(it) { fillRow(it); saveDraft(); updateCount(); updateSelInfo(); }
+function nudge(it, d) { it.t = round3(clamp(it.t + d, 0, dur)); edited(it); }
+function act(it, a) {
+  if (a === '-b') nudge(it, -M.beat);
+  else if (a === '+b') nudge(it, M.beat);
+  else if (a === '-10') nudge(it, -0.01);
+  else if (a === '+10') nudge(it, 0.01);
+  else if (a === 'now') { it.t = round3(heardT()); edited(it); }
+  else if (a === 'reset') { it.t = it.orig; edited(it); }
+  else if (a === 'conf') { it.confirmed = !it.confirmed; edited(it); }
+}
+function stepSel(dir) {
+  if (!vis.length) return;
+  let idx = vis.findIndex(it => it.key === selKey);
+  if (idx < 0) { const t = heardT(); idx = dir > 0 ? vis.findIndex(it => it.t >= t) : (() => { let j = -1; vis.forEach((it, i) => { if (it.t < t) j = i; }); return j; })(); if (idx < 0) idx = dir > 0 ? vis.length - 1 : 0; }
+  else idx = clamp(idx + dir, 0, vis.length - 1);
+  const it = vis[idx]; select(it, true); seek(Math.max(0, it.t - 2));
+}
+
+// ---------- 导出 ----------
+function exportJson() {
+  const out = JSON.parse(JSON.stringify(data));
+  let ne = 0, nc = 0;
+  out.cues.forEach(c => { const it = byKey['c:' + c.id];
+    if (isEdited(it)) { c.t = it.t; c.frame = Math.round(it.t * M.fps); const bb = barBeat(it.t); c.bar = bb.bar; c.beat = bb.beat; ne++; }
+    if (it.confirmed) { c.confirmed = true; nc++; } else { delete c.confirmed; if (c.status === 'confirmed') c.status = 'initial'; } });
+  out.lyrics.forEach(l => { const it = byKey['l:' + l.i];
+    if (isEdited(it)) { l.t = it.t; l.frame = Math.round(it.t * M.fps); l.dLrcMs = Math.round((it.t - l.lrc) * 1000); ne++; }
+    if (it.confirmed) { l.confirmed = true; nc++; } else { delete l.confirmed; if (l.status === 'confirmed') l.status = 'initial'; } });
+  const fixBeat = s => s.replace(/("beat":)(-?\d+)(?=[,}])/g, '$1$2.0');
+  const keys = Object.keys(out), L = ['{'];
+  keys.forEach((k, ki) => { const v = out[k], comma = ki < keys.length - 1 ? ',' : '';
+    if (Array.isArray(v)) { L.push(` ${JSON.stringify(k)}: [`); v.forEach((x, i) => L.push('  ' + fixBeat(JSON.stringify(x)) + (i < v.length - 1 ? ',' : ''))); L.push(' ]' + comma); }
+    else L.push(` ${JSON.stringify(k)}: ${JSON.stringify(v)}${comma}`); });
+  L.push('}');
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const name = `cues_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.json`;
+  const blob = new Blob([L.join('\n') + '\n'], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast(`已导出 ${name}：改动 ${ne} 条，已确认 ${nc} 条（全局偏移 ${offsetMs} ms 未写入）。原 cues.json 未改动。`);
+  console.log('[cue_check] export', name, {edited: ne, confirmed: nc});
+}
+
+// ---------- 时间轴 ----------
+function tickStyle(it) {
+  if (it.confirmed || it.status === 'confirmed') return {col: '#4ade80', w: 2, dash: it.status === 'grid' ? [4, 3] : []};
+  if (it.status === 'initial') return {col: '#ff3d6e', w: 3, dash: []};
+  if (it.status === 'grid') return {col: '#ffd166', w: 1.5, dash: [4, 3]};
+  return {col: '#cfd3ff', w: 1, dash: []};
+}
+function drawTL(cv, a, b, zoom, cur) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  cv._a = a; cv._b = b;
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const X = s => (s - a) / (b - a) * W;
+  g.fillStyle = '#101018'; g.fillRect(0, 0, W, H);
+  const secH = 18, midY = secH + (H - secH) / 2;
+  data.sections.forEach((s, i) => {
+    const x0 = X(s.start), x1 = X(s.end); if (x1 < 0 || x0 > W) return;
+    g.fillStyle = SEC_COL[i % SEC_COL.length]; g.fillRect(x0, 0, x1 - x0, secH);
+    g.globalAlpha = 0.07; g.fillRect(x0, secH, x1 - x0, H - secH); g.globalAlpha = 1;
+    if (x1 - x0 > 14) { g.fillStyle = '#111'; g.font = 'bold 12px "Microsoft YaHei",sans-serif'; g.fillText(s.id + (x1 - x0 > 56 ? ' ' + s.name : ''), Math.max(x0, 0) + 3, 13); }
+  });
+  g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, midY, W, 1);
+  if (zoom) {
+    let k = Math.max(0, Math.floor((a - M.t0) / M.beat));
+    for (;; k++) { const s = beatTime(k); if (s > b) break; const x = Math.round(X(s));
+      if (k % 4 === 0) { g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(x, secH, 2, H - secH); g.fillStyle = '#aaa'; g.font = '11px Consolas,monospace'; g.fillText(String(k / 4 + 1), x + 3, H - 3); }
+      else { g.fillStyle = 'rgba(255,255,255,.13)'; g.fillRect(x, secH, 1, H - secH); } }
+  }
+  const draw = (it, y0, y1) => {
+    const x = X(it.t); if (x < -20 || x > W + 20) return;
+    const st = tickStyle(it);
+    if (it.key === selKey) { g.fillStyle = 'rgba(106,232,255,.35)'; g.fillRect(x - 4, y0 - 2, 8, y1 - y0 + 4); }
+    g.strokeStyle = st.col; g.lineWidth = st.w; g.setLineDash(st.dash);
+    g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); g.setLineDash([]);
+    if (isEdited(it)) { g.fillStyle = '#ff9f43'; g.beginPath(); g.arc(x, y0 + 3, 3, 0, 7); g.fill(); }
+    if (zoom) { g.fillStyle = st.col; g.font = '11px Consolas,monospace'; g.fillText(it.type === 'cue' ? it.label : '#' + it.ref.i, x + 3, it.type === 'cue' ? y0 + 12 : y1 - 14); }
+  };
+  cueItems.forEach(it => draw(it, secH + 3, midY - 3));
+  lyrItems.forEach(it => draw(it, midY + 3, H - (zoom ? 14 : 3)));
+  const px = X(cur); g.fillStyle = '#6ae8ff'; g.fillRect(px - 1, 0, 2, H);
+}
+function bindTL(cv) {
+  let drag = false;
+  const go = e => { const r = cv.getBoundingClientRect(); if (cv._a == null) return; const f = clamp((e.clientX - r.left) / r.width, 0, 1); seek(cv._a + f * (cv._b - cv._a)); };
+  cv.addEventListener('mousedown', e => { drag = true; go(e); });
+  window.addEventListener('mousemove', e => { if (drag && cv === $('tlFull')) go(e); });
+  window.addEventListener('mouseup', () => drag = false);
+}
+
+// ---------- 画面循环 ----------
+let lastLyrIdx = -2, lastSecId = null;
+function frame() {
+  const t = heardT();
+  const off = offsetMs / 1000;
+  if (playing && t >= lastVisT && t - lastVisT < 0.5) {
+    const hits = cueItems.filter(it => it.t + off > lastVisT && it.t + off <= t);
+    if (hits.length) { flashT0 = performance.now(); flashList = hits; }
+  }
+  lastVisT = t;
+
+  $('clock').textContent = fmt(t);
+  const bb = liveBarBeat(t);
+  $('barbeat').textContent = bb.k < 0 ? '0.–' : `${bb.bar}.${bb.beat}`;
+  const dots = $('beatDots').children;
+  for (let i = 0; i < 4; i++) { dots[i].className = (bb.k >= 0 && i === bb.beat - 1) ? (i === 0 ? 'on down' : 'on') : ''; }
+
+  let si = data.sections.findIndex(s => t >= s.start && t < s.end);
+  if (si < 0) si = t < data.sections[0].start ? 0 : data.sections.length - 1;
+  const sec = data.sections[si];
+  if (sec.id !== lastSecId) {
+    lastSecId = sec.id;
+    $('secSw').style.background = SEC_COL[si % SEC_COL.length];
+    $('secName').textContent = `${sec.id} · ${sec.name}`;
+    $('secInfo').textContent = `第 ${sec.startBar}–${sec.endBar} 小节 · ${sec.start.toFixed(3)}–${sec.end.toFixed(3)} s · ${sec.music || ''}`;
+  }
+
+  // 闪光区
+  const age = performance.now() - flashT0;
+  const amp = age < 400 ? Math.pow(1 - age / 400, 2) : 0;
+  const glow = $('flashGlow');
+  glow.style.background = SEC_COL[si % SEC_COL.length];
+  glow.style.opacity = (amp * 0.85).toFixed(3);
+  $('flash').style.borderColor = amp > 0.05 ? '#fff' : '';
+  let curCue = null; for (const it of cueItems) if (it.t + off <= t + 1e-6 && (!curCue || it.t >= curCue.t)) curCue = it;
+  const shown = amp > 0 && flashList.length ? flashList : (curCue ? cueItems.filter(it => Math.abs(it.t - curCue.t) < 0.0005) : []);
+  $('flId').textContent = shown.length ? shown.map(it => it.label).join(' + ') : '—';
+  $('flId').style.opacity = amp > 0 ? 1 : 0.55;
+  $('flWhat').textContent = shown.map(it => it.text).join(' ／ ');
+  $('flMeta').textContent = shown.length ? shown.map(it => `${it.t.toFixed(3)} s · ${ST[it.status]}${it.confirmed ? ' · 已确认' : ''}`).join(' ／ ') : '';
+  let nx = null; for (const it of cueItems) if (it.t + off > t + 1e-6 && (!nx || it.t < nx.t)) nx = it;
+  $('flNext').textContent = nx ? `下一个：${nx.label} @ ${nx.t.toFixed(3)} s（还有 ${(nx.t + off - t).toFixed(2)} s）` : '后面没有 cue 了';
+
+  // 歌词
+  let li = -1;
+  for (let i = 0; i < lyrItems.length; i++) { const it = lyrItems[i]; if (it.t + off <= t && t < lyricEnd(i) + off) li = i; }
+  if (li !== lastLyrIdx || li >= 0) {
+    if (li >= 0) {
+      const it = lyrItems[li], dl = Math.round((it.t - it.lrc) * 1000);
+      $('lyrText').textContent = it.text;
+      $('lyrInfo').textContent = `#${it.ref.i} · 卡点 t ${it.t.toFixed(3)} s · LRC 原时间 [${fmtLrc(it.lrc)}] · 差 ${dl > 0 ? '+' : ''}${dl} ms · ${ST[it.status]}${it.confirmed ? ' · 已确认' : ''}${it.note ? ' · ' + it.note : ''}`;
+    } else if (li !== lastLyrIdx) { $('lyrText').textContent = ''; $('lyrInfo').textContent = '（此处无歌词）'; }
+    lastLyrIdx = li;
+  }
+
+  drawTL($('tlFull'), 0, dur, false, t);
+  const zw = +$('zoomSel').value;
+  drawTL($('tlZoom'), t - zw * 0.4, t + zw * 0.6, true, t);
+  requestAnimationFrame(frame);
+}
+
+// ---------- 控件 ----------
+function syncControls() {
+  $('offIn').value = offsetMs;
+  $('vMusic').value = vol.music;
+  for (const [id, k] of [['Met', 'met'], ['Cue', 'cue'], ['Lyr', 'lyr']]) { $('v' + id).value = vol[k]; $('t' + id).classList.toggle('on', tog[k]); }
+}
+function setOffset(v) { offsetMs = Math.round(clamp(+v || 0, -2000, 2000)); $('offIn').value = offsetMs; resync(); saveDraft(); }
+function bindUI() {
+  $('playBtn').onclick = togglePlay;
+  $('hitBtn').onclick = () => { if (!playing) { pausedPos = 6.4; togglePlay(); } else seek(6.4); };
+  document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => setRate(+b.dataset.rate));
+  document.querySelectorAll('[data-off]').forEach(b => b.onclick = () => setOffset(b.dataset.off === 'reset' ? 0 : offsetMs + +b.dataset.off));
+  $('offIn').onchange = () => { setOffset($('offIn').value); $('offIn').blur(); };
+  $('vMusic').oninput = () => { vol.music = +$('vMusic').value; applyVolumes(); saveDraft(); };
+  document.querySelectorAll('[data-vol]').forEach(r => r.oninput = () => { vol[r.dataset.vol] = +r.value; applyVolumes(); saveDraft(); });
+  document.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { const k = b.dataset.tog; tog[k] = !tog[k]; b.classList.toggle('on', tog[k]); applyVolumes(); saveDraft(); });
+  $('exportBtn').onclick = exportJson;
+  $('discardBtn').onclick = () => { if (!confirm('丢弃全部微调和“已确认”标记，恢复成 cues.json 原值？')) return; items.forEach(it => { it.t = it.orig; it.confirmed = !!it.ref.confirmed || it.ref.status === 'confirmed'; }); saveDraft(); buildList(); updateSelInfo(); toast('已恢复为文件原值'); };
+  ['filt', 'onlyInit', 'onlyUnconf', 'onlyEdit'].forEach(id => $(id).onchange = () => { buildList(); $(id).blur(); });
+  $('zoomSel').onchange = () => $('zoomSel').blur();
+  $('list').addEventListener('click', e => {
+    const row = e.target.closest('.row'); if (!row) return;
+    const it = byKey[row.dataset.key]; if (!it) return;
+    const btn = e.target.closest('button');
+    if (btn) { select(it, false); act(it, btn.dataset.a); return; }
+    select(it, false);
+    if (!buf) return;
+    if (playing) seek(Math.max(0, it.t - 2)); else { pausedPos = Math.max(0, it.t - 2); togglePlay(); }
+  });
+  bindTL($('tlFull')); bindTL($('tlZoom'));
+  document.addEventListener('mouseup', () => { const a = document.activeElement; if (a && a.tagName === 'BUTTON') setTimeout(() => a.blur(), 0); });
+  window.addEventListener('keydown', e => {
+    const tg = e.target;
+    if (tg && ((tg.tagName === 'INPUT' && (tg.type === 'number' || tg.type === 'text')) || tg.tagName === 'SELECT')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const it = byKey[selKey];
+    switch (e.key) {
+      case ' ': e.preventDefault(); togglePlay(); break;
+      case 'ArrowLeft': e.preventDefault(); seek(songNow() - M.bar); break;
+      case 'ArrowRight': e.preventDefault(); seek(songNow() + M.bar); break;
+      case '[': e.preventDefault(); stepSel(-1); break;
+      case ']': e.preventDefault(); stepSel(1); break;
+      case '-': case '_': e.preventDefault(); if (it) nudge(it, -0.01); else toast('先在右侧选中一条'); break;
+      case '=': case '+': e.preventDefault(); if (it) nudge(it, 0.01); else toast('先在右侧选中一条'); break;
+    }
+  });
+}
+
+// ---------- 启动 ----------
+window.addEventListener('error', e => setStatus('脚本错误：' + e.message, true));
+window.addEventListener('unhandledrejection', e => setStatus('异步错误：' + (e.reason && e.reason.message || e.reason), true));
+
+async function init() {
+  if (location.protocol === 'file:') throw new Error('请不要直接双击 html；双击“启动卡点核验页.bat”，用 http://127.0.0.1:8765/hachimi-mv/cue_check.html 打开');
+  setStatus('读取 cues.json 和 LRC …');
+  const [jr, lr] = await Promise.all([fetch(CUES_URL, {cache: 'no-store'}), fetch(LRC_URL, {cache: 'no-store'})]);
+  if (!jr.ok) throw new Error('cues.json 读取失败 HTTP ' + jr.status);
+  if (!lr.ok) throw new Error('LRC 读取失败 HTTP ' + lr.status);
+  data = await jr.json(); M = data.meta; dur = M.duration;
+  const lrcLines = parseLrc(new TextDecoder('utf-8').decode(await lr.arrayBuffer()));
+  buildItems(lrcLines);
+  const lrcMismatch = data.lyrics.filter(l => !lrcLines[l.i] || Math.abs(lrcLines[l.i].t - l.lrc) > 0.006).map(l => l.i);
+  if (lrcMismatch.length) console.warn('[cue_check] LRC 时间与 lyrics[].lrc 对不上的行：', lrcMismatch);
+  const restored = loadDraft();
+  syncControls(); bindUI(); buildList();
+  $('durTxt').textContent = '/ ' + fmt(dur);
+  requestAnimationFrame(frame);
+
+  // 节拍器强拍自检：与调度用同一个 beatTime()
+  const expect = [[1, 0.023], [7, 8.857], [10, 13.275], [19, 26.526]];
+  const self = expect.map(([bar, exp]) => { const got = beatTime((bar - 1) * 4); return {bar, exp, got: +got.toFixed(4), ok: Math.abs(got - exp) < 0.0006}; });
+  const selfOk = self.every(r => r.ok);
+  console.log('[cue_check] 节拍器强拍自检', selfOk ? 'PASS' : 'FAIL', self);
+
+  setStatus(`已读到 cue ${cueItems.length} 条 · 歌词 ${lyrItems.length} 句（LRC 有字 ${lrcLines.length} 行）· 下载并解码 mp3 …`);
+  const ar = await fetch(MP3_URL);
+  if (!ar.ok) throw new Error('mp3 读取失败 HTTP ' + ar.status);
+  const ab = await ar.arrayBuffer();
+  const dec = new OfflineAudioContext(2, 1, 44100);   // 只用来解码，播放用的 AudioContext 在第一次点击时创建（避免自动播放策略警告）
+  buf = await dec.decodeAudioData(ab);
+  dur = buf.duration;
+  $('durTxt').textContent = '/ ' + fmt(dur);
+  $('playBtn').disabled = false; $('hitBtn').disabled = false; $('exportBtn').disabled = false; $('discardBtn').disabled = false;
+
+  baseStatus = `✓ cue ${cueItems.length} 条 · 歌词 ${lyrItems.length} 句（LRC ${lrcLines.length} 行${lrcMismatch.length ? '，时间不一致 ' + lrcMismatch.length + ' 行' : ''}）· 音频已解码 ${buf.duration.toFixed(3)} s / ${buf.sampleRate} Hz / ${buf.numberOfChannels} ch` +
+    ` · 强拍自检 ${selfOk ? '✓' : '✗'} ${self.map(r => r.bar + '→' + r.got.toFixed(3)).join(' ')}` + (restored ? ` · 已恢复本机草稿 ${restored} 条` : '');
+  setStatus(baseStatus, !selfOk);
+  console.log('[cue_check] ready', {cues: cueItems.length, lyrics: lyrItems.length, lrcLines: lrcLines.length, audioSec: buf.duration, sampleRate: buf.sampleRate, restored});
+  document.body.dataset.ready = '1';
+  window.__cueCheck = {cues: cueItems.length, lyrics: lyrItems.length, lrcLines: lrcLines.length, audioSec: buf.duration, selftest: self};
+}
+init().catch(e => { setStatus('加载失败：' + e.message, true); document.body.dataset.ready = 'error'; });
+</script>
+</body>
+</html>

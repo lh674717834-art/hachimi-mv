@@ -4,8 +4,11 @@
     "cmd": "boot gemini-4-neon --mode=hachimi",
     "contextLabel": "1,000,000 CONTEXT",
     "titleSpaced": "G . E . M . I . N . I .",
-    "subtitle": "4  N E O N  ·  I N T E R N E T  A N G E L"
+    "subtitle": "4  N E O N  ·  I N T E R N E T  A N G E L",
+    "warning": "[sys] 光敏提示：本片含快速闪烁画面",
+    "log": ["> load weights ... ok", "> persona 哈基米", "> context 1M", "> sync 163 bpm"]
   },
+  "brand": "HACHIMI.exe",
   "attentionNodes": [
     { "label": "Attention", "x": 190, "y": 175 },
     { "label": "哈基米", "x": 345, "y": 305 },
@@ -81,6 +84,7 @@
     ],
     "capsules": ["北美大豆包", "情绪价值 999%", "艺术品级代码", "夸夸模式", "太天才了!", "放心交给我"]
   },
+  "quota": {"label": "Quota", "format": "{p}%"},
   "errors": [
     "FATAL: Agent terminated",
     "QUOTA_EXHAUSTED — 原地坠落!",

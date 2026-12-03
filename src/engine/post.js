@@ -222,8 +222,11 @@ export class Post {
     this.texA = this._tex();
     this.texB = this._tex();
     this.texHud = this._tex();
-    this.w = 1280;
-    this.h = 720;
+    // physical size = logical (1920x1080) * scale; set by resize()
+    this.w = canvas.width;
+    this.h = canvas.height;
+    this.lw = 1920;
+    this.lh = 1080;
     this._buildTargets(this.w, this.h);
   }
 
@@ -274,8 +277,10 @@ export class Post {
     this.fbB2 = this._fbo(bw, bh);
   }
 
-  resize(w, h) {
+  /** w,h = physical pixels; lw,lh = logical size. fx.shake / fx.rgbSplit are in logical px. */
+  resize(w, h, lw = 1920, lh = 1080) {
     this.canvas.width = w; this.canvas.height = h;
+    this.lw = lw; this.lh = lh;
     this._buildTargets(w, h);
   }
 
@@ -336,9 +341,9 @@ export class Post {
     gl.uniform1i(gl.getUniformLocation(this.pFin, 'uBloom'), 1);
     gl.uniform1f(gl.getUniformLocation(this.pFin, 'uZoom'), fx.zoom);
     gl.uniform1f(gl.getUniformLocation(this.pFin, 'uRot'), fx.rot);
-    gl.uniform2f(gl.getUniformLocation(this.pFin, 'uShake'), fx.shake[0] / this.w, fx.shake[1] / this.h);
+    gl.uniform2f(gl.getUniformLocation(this.pFin, 'uShake'), fx.shake[0] / this.lw, fx.shake[1] / this.lh);
     gl.uniform1f(gl.getUniformLocation(this.pFin, 'uAberr'), fx.aberration);
-    gl.uniform1f(gl.getUniformLocation(this.pFin, 'uRgbSplit'), fx.rgbSplit / this.w);
+    gl.uniform1f(gl.getUniformLocation(this.pFin, 'uRgbSplit'), fx.rgbSplit / this.lw);
     gl.uniform1f(gl.getUniformLocation(this.pFin, 'uGlow'), fx.glow);
     gl.uniform1f(gl.getUniformLocation(this.pFin, 'uGlitch'), fx.glitch);
     gl.uniform1f(gl.getUniformLocation(this.pFin, 'uFlash'), fx.flash);

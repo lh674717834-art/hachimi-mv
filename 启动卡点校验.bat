@@ -1,7 +1,21 @@
 @echo off
 chcp 65001 >nul
 cd /d F:\MV\hachimi-mv
-echo 正在启动 76 镜卡点校验工作台 (http://127.0.0.1:8765/hachimi-mv/cue_studio.html) ...
-start "" "http://127.0.0.1:8765/hachimi-mv/cue_studio.html"
-python preview_server.py
+set "URL=http://127.0.0.1:8765/hachimi-mv/index.html"
+set "PY=C:\Program Files\Python311\python.exe"
+if not exist "%PY%" set "PY=python"
+
+netstat -ano | findstr ":8765" | findstr "LISTENING" >nul
+if %errorlevel%==0 goto already
+
+echo 正在启动本地服务（preview_server.py，端口 8765），关闭本窗口即停止服务 ...
+echo 预览页：%URL%
+start "" /b cmd /c "ping -n 3 127.0.0.1 >nul & start %URL%"
+"%PY%" preview_server.py
 pause
+goto :eof
+
+:already
+echo 本地服务已经在运行，直接打开预览页：%URL%
+start "" "%URL%"
+timeout /t 2 >nul

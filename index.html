@@ -2,235 +2,127 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>哈基米.exe × INTERNET OVERDOSE — MV 实时渲染预览 (720p60 WebGL2)</title>
+<title>哈基米.exe × INTERNET OVERDOSE — 预览</title>
+<link rel="icon" href="data:," />
 <style>
-  :root {
-    --bg: #0e0b1d;
-    --panel: #17132c;
-    --line: #6374ff44;
-    --cream: #f4f2ec;
-    --peri: #6374ff;
-    --sakura: #f3a8ee;
-    --cyan: #6ae8ff;
-  }
+  :root { --bg:#0e0b1d; --panel:#17132c; --line:#6374ff44; --text:#f4f2ec; --acc:#f3a8ee; --dim:#9d97c4; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg);
-    color: var(--cream);
-    font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 14px 18px;
-    gap: 10px;
-  }
-  .topbar {
-    width: 100%;
-    max-width: 1200px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .brand {
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-    background: linear-gradient(90deg, var(--sakura), #8c98ff, var(--cream));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-  .nav-links { display: flex; gap: 10px; align-items: center; font-size: 12px; }
-  a.link-btn {
-    color: var(--cyan);
-    text-decoration: none;
-    border: 1px solid var(--line);
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: #6374ff1a;
-  }
-  a.link-btn:hover { border-color: var(--sakura); color: #fff; }
-  .stage-wrap {
-    width: 100%;
-    max-width: 1200px;
-    aspect-ratio: 16 / 9;
-    border-radius: 14px;
-    overflow: hidden;
-    border: 1px solid #6374ff66;
-    box-shadow: 0 14px 50px rgba(99,116,255,0.24), 0 0 80px rgba(243,168,238,0.12);
-    background: #110e24;
-  }
-  canvas { width: 100%; height: 100%; display: block; }
-  .bar {
-    width: 100%;
-    max-width: 1200px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 10px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-  input[type="range"] { width: 100%; accent-color: var(--sakura); cursor: pointer; }
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .grp { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-  button {
-    background: #211b3d;
-    color: var(--cream);
-    border: 1px solid #6374ff55;
-    padding: 6px 13px;
-    border-radius: 8px;
-    font-size: 12px;
-    cursor: pointer;
-  }
-  button:hover { border-color: var(--sakura); background: #2c2450; }
-  button.primary {
-    background: linear-gradient(90deg, var(--peri), var(--sakura));
-    color: #130f26;
-    font-weight: 700;
-    border-color: transparent;
-  }
-  .info {
-    font-family: Consolas, monospace;
-    font-size: 12px;
-    color: #c8c1eb;
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .info strong { color: var(--sakura); }
-  .info span.ok { color: #34d399; }
+  body { background: var(--bg); color: var(--text); font: 13px "Segoe UI", "Microsoft YaHei", sans-serif;
+         display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px; min-height: 100vh; }
+  .stage { position: relative; width: 100%; max-width: 1280px; aspect-ratio: 16 / 9; background: #000; }
+  .stage canvas { width: 100%; height: 100%; display: block; }
+  #dbg { position: absolute; left: 8px; top: 8px; font: 12px Consolas, monospace; color: #fff; background: #000a;
+         padding: 4px 8px; border-radius: 6px; pointer-events: none; white-space: pre; }
+  .bar { width: 100%; max-width: 1280px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+         padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+  input[type=range] { width: 100%; accent-color: var(--acc); }
+  .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  button { background: #211b3d; color: var(--text); border: 1px solid #6374ff55; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+  button:hover { border-color: var(--acc); }
+  #time { margin-left: auto; font-family: Consolas, monospace; color: var(--dim); }
+  #err { color: #fb7185; font-family: Consolas, monospace; white-space: pre-wrap; }
+  /* sheet / export: canvas only, no UI, no debug layer */
+  body.bare { padding: 0; gap: 0; background: #000; }
+  body.bare .bar, body.bare #dbg { display: none; }
+  body.bare .stage { max-width: none; width: 100vw; }
 </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="brand">✦ 哈基米.exe × INTERNET OVERDOSE — 实机渲染预览 (WebGL2 · 163 BPM)</div>
-    <div class="nav-links">
-      <span style="color:#a7f3d0;">第一幕 (S01–S10b) 已实机渲染</span>
-      <a class="link-btn" href="/hachimi-mv/cue_studio.html" target="_blank">🎛 打开 73 镜卡点工作台</a>
-    </div>
-  </div>
-
-  <div class="stage-wrap">
-    <canvas id="mv" width="1280" height="720"></canvas>
-  </div>
-
+  <div class="stage"><canvas id="mv"></canvas><div id="dbg"></div></div>
   <div class="bar">
-    <input id="seek" type="range" min="0" max="220.97" step="0.01" value="0" />
+    <input id="seek" type="range" min="0" step="0.001" value="0" />
     <div class="row">
-      <div class="grp">
-        <button id="playBtn" class="primary">▶ 播放 (Space)</button>
-        <button id="loopAct1Btn">🔁 循环播放第一幕 (0:00–0:26.5)</button>
-        <button data-t="0.023">一幕 S01</button>
-        <button data-t="13.275">天使降临 S07</button>
-        <button data-t="14.747">主Riff S08</button>
-        <button data-t="26.526">二幕 S11</button>
-      </div>
-      <div class="info">
-        <span id="timeTxt">0:00.00 / 3:40.97</span>
-        <span>镜头: <strong id="shotTxt">S01</strong></span>
-        <span id="implTxt" class="ok">● 实机</span>
-      </div>
+      <button id="play">▶ 播放 (Space)</button>
+      <span id="secs" class="row"></span>
+      <span id="time"></span>
     </div>
+    <div id="err"></div>
   </div>
-
-  <audio id="audio" preload="auto" src="/03%20INTERNET%20OVERDOSE%20feat.%20KOTOKO.mp3"></audio>
-
+  <audio id="audio" preload="auto"></audio>
 <script type="module">
 import { createEngine } from '/hachimi-mv/src/engine/engine.js';
 
-const canvas = document.getElementById('mv');
-const audio = document.getElementById('audio');
-const seek = document.getElementById('seek');
-const playBtn = document.getElementById('playBtn');
-const loopAct1Btn = document.getElementById('loopAct1Btn');
-const timeTxt = document.getElementById('timeTxt');
-const shotTxt = document.getElementById('shotTxt');
-const implTxt = document.getElementById('implTxt');
+const q = new URLSearchParams(location.search);
+const mode = q.get('mode') || 'preview';            // preview | sheet | export
+const scale = Number(q.get('scale') || '1');        // 1 = 1080p, 2 = 4K
+if (mode !== 'preview') document.body.classList.add('bare');
+const $ = (id) => document.getElementById(id);
+const canvas = $('mv'), audio = $('audio'), seek = $('seek'), dbg = $('dbg');
 
-let loopAct1 = false;
-let engine = null;
-
-function fmt(s) {
-  const m = Math.floor(s / 60);
-  const r = (s - m * 60).toFixed(2).padStart(5, '0');
-  return `${m}:${r}`;
-}
-
-playBtn.onclick = () => {
-  if (audio.paused) audio.play();
-  else audio.pause();
-};
-audio.onplay = () => { playBtn.textContent = '⏸ 暂停 (Space)'; };
-audio.onpause = () => { playBtn.textContent = '▶ 播放 (Space)'; };
-
-loopAct1Btn.onclick = () => {
-  loopAct1 = !loopAct1;
-  loopAct1Btn.style.borderColor = loopAct1 ? '#6ae8ff' : '';
-  loopAct1Btn.style.background = loopAct1 ? '#6374ff55' : '';
-  if (loopAct1 && audio.currentTime >= 26.5) audio.currentTime = 0;
-};
-
-document.querySelectorAll('button[data-t]').forEach((b) => {
-  b.onclick = () => { audio.currentTime = parseFloat(b.dataset.t); };
-});
-
-seek.oninput = () => { audio.currentTime = parseFloat(seek.value); };
-
-window.onkeydown = (e) => {
-  if (e.code === 'Space') { e.preventDefault(); playBtn.click(); }
-  else if (e.code === 'ArrowLeft') { e.preventDefault(); audio.currentTime = Math.max(0, audio.currentTime - 1.472); }
-  else if (e.code === 'ArrowRight') { e.preventDefault(); audio.currentTime = Math.min(220.97, audio.currentTime + 1.472); }
-};
-
-function tick() {
-  if (engine) {
-    if (loopAct1 && !audio.paused && audio.currentTime >= 26.526) {
-      audio.currentTime = 0;
-    }
-    const t = audio.currentTime || 0;
-    const st = engine.renderFrame(t);
-    seek.value = t.toFixed(2);
-    timeTxt.textContent = `${fmt(t)} / ${fmt(engine.features.duration)}`;
-    shotTxt.textContent = `${st.shot.id} (${st.shot.palette})`;
-    implTxt.textContent = st.shot.implemented ? '● 实机渲染' : '○ 待制作占位';
-    implTxt.style.color = st.shot.implemented ? '#34d399' : '#f59e0b';
-  }
-  requestAnimationFrame(tick);
-}
-
-const params = new URLSearchParams(location.search);
-const sheetMode = params.get('mode') === 'sheet';
-const initialT = params.has('t') ? parseFloat(params.get('t')) : null;
-
+let eng;
 try {
-  engine = await createEngine(canvas);
-  seek.max = engine.features.duration.toFixed(2);
-  window.__mv = {
-    ready: true,
-    renderAt(t) {
-      const st = engine.renderFrame(t);
-      return { id: st.shot.id, palette: st.shot.palette, kind: st.shot.kind };
-    },
+  eng = await createEngine(canvas, { scale });
+} catch (e) {
+  $('err').textContent = String((e && e.stack) || e);
+  window.__mv = { ready: false, error: String((e && e.stack) || e) };
+  throw e;
+}
+const tl = eng.tl;
+const snap = (t) => Math.round(t * tl.FPS) / tl.FPS;
+let t0 = 0;
+if (q.has('cue')) t0 = snap(tl.cue(q.get('cue')));
+else if (q.has('t')) t0 = Number(q.get('t'));
+
+window.__mv = {
+  ready: true, size: eng.size, fps: tl.FPS, frames: tl.FRAMES,
+  renderAt: (t) => eng.renderFrame(t),
+  renderFrame: (f) => eng.renderFrame(f / tl.FPS),
+  cue: (id) => tl.cue(id),
+  cueFrame: (id) => Math.round(tl.cue(id) * tl.FPS),
+  readRGBA: () => eng.readRGBA(),
+};
+
+if (mode === 'export') {
+  // driven by tools/export.mjs: render frames [from, to], POST raw RGBA (bottom-up rows) to the sink
+  const sink = q.get('sink'), from = Number(q.get('from')), to = Number(q.get('to'));
+  const send = async (p, body) => {
+    const r = await fetch(sink + p, { method: 'POST', body, headers: { 'Content-Type': 'application/octet-stream' } });
+    if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`);
   };
-  if (sheetMode) {
-    engine.renderFrame(initialT ?? 0);
-  } else {
-    if (initialT !== null && !Number.isNaN(initialT)) audio.currentTime = initialT;
-    requestAnimationFrame(tick);
+  try {
+    await send(`/start?w=${eng.size[0]}&h=${eng.size[1]}`, '');
+    for (let f = from; f <= to; f++) {
+      eng.renderFrame(f / tl.FPS);
+      await send(`/frame?f=${f}`, eng.readRGBA());
+    }
+    await send('/done', '');
+  } catch (e) {
+    fetch(sink + '/error', { method: 'POST', body: String((e && e.stack) || e) });
   }
-} catch (err) {
-  console.error(err);
-  implTxt.textContent = '✖ 加载失败: ' + err.message;
-  implTxt.style.color = '#fb7185';
+} else if (mode !== 'preview') {
+  eng.renderFrame(t0);
+} else {
+  audio.src = eng.cfg.paths.audio;
+  seek.max = String(tl.DURATION);
+  audio.currentTime = t0;
+  for (const s of tl.sections) {
+    const b = document.createElement('button');
+    b.textContent = `${s.id} ${s.name}`;
+    b.onclick = () => { audio.currentTime = tl.secStart(s.id); };
+    $('secs').appendChild(b);
+  }
+  $('play').onclick = () => (audio.paused ? audio.play() : audio.pause());
+  audio.onplay = () => { $('play').textContent = '⏸ 暂停 (Space)'; };
+  audio.onpause = () => { $('play').textContent = '▶ 播放 (Space)'; };
+  seek.oninput = () => { audio.currentTime = Number(seek.value); };
+  let showDbg = true;
+  window.onkeydown = (e) => {
+    if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); audio.currentTime = Math.max(0, audio.currentTime - tl.BAR); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); audio.currentTime = Math.min(tl.DURATION, audio.currentTime + tl.BAR); }
+    else if (e.code === 'KeyD') { showDbg = !showDbg; dbg.style.display = showDbg ? '' : 'none'; }
+  };
+  const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`;
+  const tick = () => {
+    const t = audio.currentTime || 0;
+    const st = eng.renderFrame(t);
+    seek.value = String(t);
+    $('time').textContent = `${fmt(t)} / ${fmt(tl.DURATION)}`;
+    dbg.textContent = `${st.section}${st.kind === 'todo' ? ' (未制作)' : ''}  bar ${st.bar}.${st.beat}  f ${st.frame}` +
+      (st.lyric >= 0 ? `  lyric #${st.lyric}` : '');
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 </script>
 </body>

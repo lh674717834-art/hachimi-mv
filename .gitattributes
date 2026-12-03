@@ -1,0 +1,2 @@
+# keep every file byte-for-byte (no CRLF conversion): scenes, json and sheets are compared pixel/byte exact
+* -text

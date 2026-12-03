@@ -1,201 +1,197 @@
-// Deterministic MV Render Engine strictly adhering to BRIEF.md:
-// - Pure renderFrame(t)
-// - Full transition align ('end' | 'start' | 'center') + cut-point hit impulse (zoom/shake/RGB)
-// - Face protection (no RGB split / glitch when hasFace is true)
-// - Live reads shots_timing.json (never hardcodes cut timestamps)
-import { Features } from './features.js';
+// Shared engine (BRIEF v2 §4). One scene per section (A..I); renderFrame(t) is a pure function of t.
+// All scene drawing is in logical 1920x1080 px; layers are physical (x scale) via setTransform.
+import { createTimeline } from './timeline.js';
 import { Post } from './post.js';
 import { clamp, pulse, shake } from './util.js';
-import { W, H, drawSubtitleBar } from '../components/visuals.js';
-import { ACT1_RENDERERS, renderFallbackShot } from '../scenes/act1.js';
+import { W, H, drawBackdrop, drawSubtitleBar, preloadPoses } from '../components/visuals.js';
+import { SCENES } from '../scenes/index.js';
 
-export async function createEngine(canvas) {
-  const cfg = await (await fetch('/hachimi-mv/config.json')).json();
-  const [featData, lyricsData, shotsData, copyData] = await Promise.all([
-    fetch(cfg.paths.features).then((r) => r.json()),
-    fetch(cfg.paths.lyrics).then((r) => r.json()),
-    fetch(cfg.paths.shots).then((r) => r.json()),
-    fetch(cfg.paths.copy).then((r) => r.json()),
-  ]);
+export const POSES = [
+  'pose_01_wink', 'pose_02_smug', 'pose_03_heart', 'pose_04_panic', 'pose_05_shy', 'pose_06_soar', 'pose_07_peek',
+  'pose_08_reach', 'pose_09_keys', 'pose_10_wave', 'pose_11_back', 'pose_12_point', 'pose_13_sleep',
+];
+const GHOSTS = [[4, 0.16], [2, 0.3]]; // [frames back, alpha] — BRIEF §8.4 (t-0.03, t-0.06 at 60 fps)
 
-  const features = new Features(featData);
+async function getJson(url) {
+  const r = await fetch(url, { cache: 'no-store' });
+  if (!r.ok) throw new Error(`[engine] ${url}: HTTP ${r.status}`);
+  return r.json();
+}
+
+export async function createEngine(canvas, { scale = 1, base = '/hachimi-mv/' } = {}) {
+  const cfg = await getJson(base + 'config.json');
+  const P = cfg.paths;
+  const [cues, hits, lyrics, copy] = await Promise.all([P.cues, P.hits, P.lyrics, P.copy].map(getJson));
+  const tl = createTimeline(cues, hits, lyrics, copy);
+  const poses = await preloadPoses(POSES, base + 'assets/');
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+  const PW = Math.round(W * scale), PH = Math.round(H * scale);
   const post = new Post(canvas);
-  post.resize(W, H);
-
-  const mkLayer = () => {
+  post.resize(PW, PH, W, H);
+  const mk = () => {
     const c = document.createElement('canvas');
-    c.width = W; c.height = H;
+    c.width = PW; c.height = PH;
     return { canvas: c, ctx: c.getContext('2d') };
   };
-  const layerA = mkLayer();
-  const layerB = mkLayer();
-  const layerHud = mkLayer();
+  const layerA = mk(), layerB = mk(), layerHud = mk();
 
-  // Build shot list with BRIEF.md enter { type, dur, align, param, hit }
-  const rawShots = shotsData.shots.map((s) => {
-    const spec = ACT1_RENDERERS[s.id] || null;
-    const enter = spec?.enter || { type: 'cut', dur: 0, align: 'start', hit: false };
+  const palette = (name) => {
+    const p = cfg.palettes[name];
+    if (!p) throw new Error(`[engine] unknown palette "${name}"`);
+    return p;
+  };
+
+  // ---- scenes and their entry-transition windows (transition lengths in beats) ----
+  const raw = tl.sections.map((s, i) => {
+    const impl = SCENES[s.id] || null;
     return {
-      ...s,
-      kind: spec?.kind || 'UI',
-      moment: spec?.moment || s.lyric,
-      palette: spec?.palette || 'day',
-      hasFace: Boolean(spec?.hasFace),
-      hideSub: Boolean(spec?.hideSub),
-      enter,
-      implemented: Boolean(spec),
-      render: spec?.render || renderFallbackShot,
+      i, id: s.id, impl,
+      start: tl.secStart(s.id), end: tl.secEnd(s.id),
+      palette: (impl && impl.palette) || cfg.sectionPalette[s.id],
+      enter: (impl && impl.enter) || { type: 'cut', beats: 0, align: 'start' },
     };
   });
-
-  // Compute clamped overlap windows for align: 'end' | 'start' | 'center'
-  const shots = rawShots.map((s, i) => {
-    const prev = i > 0 ? rawShots[i - 1] : null;
-    const next = i + 1 < rawShots.length ? rawShots[i + 1] : null;
-    const dur = s.enter?.dur || 0;
-    const align = s.enter?.align || 'end';
+  const scenes = raw.map((s, i) => {
+    const dur = (s.enter.beats || 0) * tl.BEAT;
     let lead = 0, tail = 0;
     if (i > 0 && dur > 0) {
-      if (align === 'end') { lead = dur; tail = 0; }
-      else if (align === 'start') { lead = 0; tail = dur; }
-      else { lead = dur * 0.5; tail = dur * 0.5; }
-      const maxLead = prev ? Math.max(0, (s.at - prev.at) * 0.45) : 0;
-      const maxTail = next ? Math.max(0, (next.at - s.at) * 0.45) : 0;
-      lead = Math.min(lead, maxLead);
-      tail = Math.min(tail, maxTail);
+      if (s.enter.align === 'end') lead = dur;
+      else if (s.enter.align === 'center') { lead = dur / 2; tail = dur / 2; }
+      else tail = dur;
+      lead = Math.min(lead, (raw[i - 1].end - raw[i - 1].start) * 0.45);
+      tail = Math.min(tail, (s.end - s.start) * 0.45);
     }
-    return { ...s, tStart: s.at - lead, tEnd: s.at + tail, transSpan: lead + tail };
+    return { ...s, tStart: s.start - lead, tEnd: s.start + tail, span: lead + tail };
   });
-
-  function findShotIdx(t) {
-    let lo = 0, hi = shots.length - 1, ans = 0;
-    while (lo <= hi) {
-      const mid = (lo + hi) >> 1;
-      if (shots[mid].at <= t + 0.0005) { ans = mid; lo = mid + 1; }
-      else hi = mid - 1;
-    }
+  const sceneIndexAt = (t) => {
+    let ans = 0;
+    for (let i = 0; i < scenes.length; i++) if (t >= scenes[i].start - 1e-9) ans = i;
     return ans;
-  }
+  };
 
-  function liveLrc(t) {
-    for (const ln of lyricsData.lines) {
-      if (t >= ln.start - 0.04 && t < ln.end) {
-        return { jp: ln.text, zh: copyData.lyricsZh?.[String(ln.index)] || '' };
-      }
-    }
-    return { jp: '', zh: '' };
-  }
-
-  function defaultFx(f, pal, palName) {
-    const quiet = palName === 'bridge' || palName === 'boot';
+  function makeState(sc, t, pal, fx) {
     return {
-      zoom: 1 + (quiet ? 0 : cfg.post.zoomOnLow * f.low + 0.022 * f.beatPulse * f.low),
+      t, tl, cfg, copy, pal, fx, scale, W, H,
+      sec: sc.id,
+      b: (t - sc.start) / tl.BEAT,                 // beats since this section started
+      bGlobal: (t - tl.T0) / tl.BEAT,              // beats since bar 1 beat 1
+      k: clamp((t - sc.start) / (sc.end - sc.start)),
+      since: (id) => tl.since(id, t),
+      bs: (id) => tl.beatsSince(id, t),
+      hit: (kind, decayBeats) => tl.hit(kind, t, decayBeats),
+      palette,
+      /** Draw a fast-moving element with two trailing ghosts: draw(tt, alpha). */
+      ghost(draw) {
+        for (const [f, a] of GHOSTS) draw(t - f / tl.FPS, a);
+        draw(t, 1);
+      },
+    };
+  }
+
+  function baseFx(sc, t) {
+    const pal = palette(sc.palette);
+    const imp = sc.impl || {};
+    const kick = imp.bump === false ? 0 : tl.hit('kick', t, 0.5);
+    return {
+      zoom: 1 + cfg.post.kickZoom * (imp.bumpScale ?? 1) * kick,
       rot: 0,
       shake: [0, 0],
-      aberration: palName === 'boot' ? 0 : cfg.post.aberration,
+      aberration: imp.mono ? 0 : cfg.post.aberration,
       rgbSplit: 0,
-      glow: palName === 'boot' ? 0.08 : (cfg.glow.base + cfg.glow.lowGain * f.low),
+      glow: imp.mono ? 0 : cfg.glow.base + cfg.glow.kickGain * kick,
       glitch: 0,
       flash: 0,
       flashCol: [1, 0.96, 0.99],
       tint: pal.bloomTint,
-      vignette: 1,
+      vignette: pal.isDark ? 0.85 : 0.35,
+      face: false, // scenes set true while a pose is on screen → no glitch / RGB split (BRIEF v2 §10)
     };
   }
 
-  function drawShot(layer, shot, t, f, fx) {
-    const pal = cfg.palettes[shot.palette] || cfg.palettes.day;
-    const u = {
-      since: t - shot.at,
-      dur: Math.max(0.01, shot.dur),
-      k: clamp((t - shot.at) / Math.max(0.01, shot.dur)),
-    };
-    layer.ctx.save();
-    layer.ctx.fillStyle = pal.bg;
-    layer.ctx.fillRect(0, 0, W, H);
-    shot.render(layer.ctx, { t, f, u, pal, fx, shot, copy: copyData });
-    layer.ctx.restore();
-    return pal;
+  function applyEnterHit(sc, t, fx) {
+    const h = sc.enter.hit;
+    if (!h) return;
+    const db = (t - sc.start) / tl.BEAT;
+    if (db < 0 || db > 4) return;
+    const p = pulse(db, 3);
+    fx.zoom += (h.zoom ?? 0.06) * p;
+    const sk = shake(db, (h.shake ?? 0) * p, sc.i + 1);
+    fx.shake = [fx.shake[0] + sk[0], fx.shake[1] + sk[1]];
+    if (h.rgb) fx.rgbSplit += h.rgb * pulse(db, 8);
+    if (h.flash) fx.flash = Math.max(fx.flash, h.flash * pulse(db, 2.2)); // ≥6-frame decay (§7)
+  }
+
+  function drawScene(layer, sc, t, fx) {
+    const ctx = layer.ctx;
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    const pal = palette(sc.palette);
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, W, H);
+    if (!sc.impl) {
+      drawBackdrop(ctx, pal, { b: (t - tl.T0) / tl.BEAT });
+      return;
+    }
+    ctx.save();
+    sc.impl.render(ctx, makeState(sc, t, pal, fx));
+    ctx.restore();
   }
 
   function renderFrame(t) {
-    const f = features.sample(t);
-    const idx = findShotIdx(t);
-    const cur = shots[idx];
-    const next = idx + 1 < shots.length ? shots[idx + 1] : null;
-    const prev = idx > 0 ? shots[idx - 1] : null;
+    const idx = sceneIndexAt(t);
+    const cur = scenes[idx];
+    const next = scenes[idx + 1] || null;
+    const prev = scenes[idx - 1] || null;
 
-    // Determine if we are inside a transition overlap (either leading into `next`, or trailing from `prev` into `cur`)
-    let shotA = null, shotB = cur, transType = 'cut', transK = 1, transParam = [0, 0, 0, 0];
-    if (next && next.transSpan > 0.001 && t >= next.tStart && t < next.tEnd) {
-      shotA = cur;
-      shotB = next;
-      transType = next.enter.type || 'cut';
-      transK = clamp((t - next.tStart) / next.transSpan);
-      transParam = next.enter.param || [0, 0, 0, 0];
-    } else if (prev && cur.transSpan > 0.001 && t >= cur.tStart && t < cur.tEnd) {
-      shotA = prev;
-      shotB = cur;
-      transType = cur.enter.type || 'cut';
-      transK = clamp((t - cur.tStart) / cur.transSpan);
-      transParam = cur.enter.param || [0, 0, 0, 0];
+    let A = null, B = cur, type = 'cut', k = 1, param = [0, 0, 0, 0];
+    if (next && next.span > 0 && t >= next.tStart && t < next.tEnd) {
+      A = cur; B = next; type = next.enter.type; k = clamp((t - next.tStart) / next.span); param = next.enter.param || param;
+    } else if (prev && cur.span > 0 && t >= cur.tStart && t < cur.tEnd) {
+      A = prev; B = cur; type = cur.enter.type; k = clamp((t - cur.tStart) / cur.span); param = cur.enter.param || param;
     }
+    const active = k >= 0.5 ? B : (A || B);
+    const fx = baseFx(active, t);
+    applyEnterHit(cur, t, fx);
+    if (active.impl && active.impl.fx) active.impl.fx(makeState(active, t, palette(active.palette), fx), fx);
 
-    const activeShot = transK >= 0.5 ? shotB : (shotA || shotB);
-    const palCur = cfg.palettes[activeShot.palette] || cfg.palettes.day;
-    const fx = defaultFx(f, palCur, activeShot.palette);
+    if (A) drawScene(layerA, A, t, { ...fx });
+    else { layerA.ctx.setTransform(1, 0, 0, 1, 0, 0); layerA.ctx.clearRect(0, 0, PW, PH); }
+    drawScene(layerB, B, t, fx);
 
-    // Apply BRIEF.md §3.1 cut-point `hit` impulse (zoom bump + shake + 3-frame RGB split)
-    const hitCfg = cur.enter?.hit;
-    if (hitCfg && t >= cur.at) {
-      const dt = t - cur.at;
-      const p = pulse(dt, 14);
-      const zoomAmp = typeof hitCfg === 'object' ? (hitCfg.zoom ?? 0.08) : 0.08;
-      const shakeAmp = typeof hitCfg === 'object' ? (hitCfg.shake ?? 9) : 9;
-      const rgbAmp = typeof hitCfg === 'object' ? (hitCfg.rgb ?? 7) : 7;
-      const flashAmp = typeof hitCfg === 'object' ? (hitCfg.flash ?? 0) : 0;
-      fx.zoom += zoomAmp * p;
-      const sk = shake(t, shakeAmp * p, idx + 1);
-      fx.shake = [fx.shake[0] + sk[0], fx.shake[1] + sk[1]];
-      if (!cur.hasFace && dt < 0.06) fx.rgbSplit += rgbAmp * (1 - dt / 0.06);
-      if (flashAmp > 0) fx.flash = Math.max(fx.flash, flashAmp * pulse(dt, 10));
-    }
-
-    if (shotA) {
-      drawShot(layerA, shotA, t, f, { ...fx });
-      drawShot(layerB, shotB, t, f, fx);
-    } else {
-      drawShot(layerB, shotB, t, f, fx);
-      layerA.ctx.clearRect(0, 0, W, H);
-    }
-
-    // BRIEF.md §3.4: Strictly forbid glitch / RGB split when a character face is in frame
-    if (activeShot.hasFace) {
-      fx.glitch = 0;
-      fx.rgbSplit = 0;
-    }
+    if (fx.face) { fx.glitch = 0; fx.rgbSplit = 0; }
     fx.flash = Math.min(cfg.safety.maxFlash, Math.max(0, fx.flash));
 
-    // HUD overlay: two-line JP + ZH subtitle band (hidden on keyword shots)
-    layerHud.ctx.clearRect(0, 0, W, H);
-    const lrc = liveLrc(t);
-    if (!activeShot.hideSub && (lrc.jp || lrc.zh)) {
-      drawSubtitleBar(layerHud.ctx, lrc.jp, lrc.zh, palCur, 0.94);
+    // HUD: subtitle band (BRIEF §6)
+    const hctx = layerHud.ctx;
+    hctx.setTransform(1, 0, 0, 1, 0, 0);
+    hctx.clearRect(0, 0, PW, PH);
+    hctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const imp = active.impl || {};
+    const li = tl.lyricAt(t);
+    const mode = imp.subtitles ?? 'band';
+    if (li >= 0 && mode !== 'none' && !(imp.keyword && imp.keyword(li, t, tl))) {
+      const L = tl.lyric(li);
+      const a = mode === 'fade' ? clamp((t - L.t) / (2 * tl.BEAT)) * clamp((L.end - t) / (2 * tl.BEAT)) : 1;
+      drawSubtitleBar(hctx, L.jp, L.zh, palette(active.palette), a * 0.96);
     }
 
-    post.render({
-      canvasA: layerA.canvas,
-      canvasB: layerB.canvas,
-      canvasHud: layerHud.canvas,
-      transType,
-      transK,
-      transParam,
-      fx,
-      frame: Math.round(t * 60),
-    });
+    post.render({ canvasA: layerA.canvas, canvasB: layerB.canvas, canvasHud: layerHud.canvas,
+      transType: type, transK: k, transParam: param, fx, frame: Math.round(t * tl.FPS) });
 
-    return { shot: activeShot, idx, f, lrcText: lrc.jp };
+    const ph = tl.beatPhase(t);
+    return { id: active.id, kind: active.impl ? 'scene' : 'todo', palette: active.palette,
+      section: active.id, bar: ph.bar, beat: ph.beatInBar, lyric: li, frame: Math.round(t * tl.FPS) };
   }
 
-  return { cfg, features, shots, renderFrame };
+  /** RGBA of the last rendered frame, bottom-up rows (encode with -vf vflip). */
+  function readRGBA() {
+    const gl = post.gl;
+    const px = new Uint8Array(PW * PH * 4);
+    gl.readPixels(0, 0, PW, PH, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    return px;
+  }
+
+  return { cfg, tl, poses, scenes, size: [PW, PH], scale, renderFrame, readRGBA };
 }
